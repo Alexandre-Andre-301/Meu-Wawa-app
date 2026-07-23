@@ -1,4 +1,113 @@
-.logotipo{
-    width: 200px;
-    height: 200px;
+/* Container global da página */
+.page-wrapper {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  justify-content: flex-end; /* Empurra o conteúdo para o lado DIREITO */
+  align-items: center;      /* Centraliza verticalmente na tela */
+  padding-right: 5%;        /* Afastamento da margem direita */
+  box-sizing: border-box;
+  background-color: #f8f9fa; /* Cor de fundo suave */
+}
+
+/* Coluna vertical que junta o logo e o formulário */
+.right-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* Centraliza o logo em relação ao card de login */
+  gap: 20px;           /* Espaço entre o logo e o card */
+  max-width: 380px;    /* Largura padrão do formulário */
+  width: 100%;
+}
+
+/* Estilo e tamanho da imagem do Logotipo */
+.logo-container .logotipo {
+  width: 160px;        /* Ajusta o tamanho da imagem conforme necessário */
+  height: auto;
+  display: block;
+}
+/* Reseta margens e faz o container ocupar 100% da tela */
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  font-family: Arial, sans-serif;
+}
+
+/* Container Principal em Split Screen */
+.login-container {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* =======================================
+   LADO ESQUERDO: Imagem + Texto
+   ======================================= */
+.left-section {
+  flex: 1; /* Ocupa metade da tela em desktops */
+  background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), 
+              url('/src/assets/banner-wawa.jpg') no-repeat center center/cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  color: #ffffff;
+}
+
+.overlay-content {
+  max-width: 480px;
+  text-align: left;
+}
+
+.overlay-content h1 {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+.overlay-content p {
+  font-size: 1.1rem;
+  line-height: 1.6;
+  opacity: 0.9;
+}
+
+/* =======================================
+   LADO DIREITO: Form + Logo (Centralizado)
+   ======================================= */
+.right-section {
+  flex: 1; /* Ocupa a outra metade da tela */
+  background-color: #f8f8f8; /* Fundo suave conforme a imagem */
+  display: flex;
+  align-items: center;     /* Centraliza verticalmente */
+  justify-content: center; /* Centraliza horizontalmente no lado direito */
+  padding: 2rem;
+}
+
+.form-wrapper {
+  width: 100%;
+  max-width: 420px; /* Largura máxima para o formulário não esticar demais */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* =======================================
+   RESPONSIVIDADE (Mobile)
+   ======================================= */
+@media (max-width: 768px) {
+  .login-container {
+    flex-direction: column;
+  }
+
+  /* Esconde ou reduz a seção da imagem em ecrãs pequenos */
+  .left-section {
+    display: none; 
+  }
+
+  .right-section {
+    width: 100%;
+    height: 100vh;
+  }
 }
