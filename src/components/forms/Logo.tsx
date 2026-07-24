@@ -1,4 +1,4 @@
-import logoImg from "../../assets/logoWawa.png"
+import logoImg from "../../assets/logoWawa.png";
 import "../../App.css";
 
 export const LogoTipo = () => {

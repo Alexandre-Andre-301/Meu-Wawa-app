@@ -1,11 +1,11 @@
-import { LoginPage } from "./pages/public/Login/login"
+import {AppRoutes} from "./routes/AppRoutes"
 
 const App= ()=> {
 
 
   return (
     <>
-    <LoginPage></LoginPage>
+    <AppRoutes/>
     </>
   )
 }
