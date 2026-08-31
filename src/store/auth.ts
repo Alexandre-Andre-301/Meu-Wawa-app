@@ -15,16 +15,21 @@ interface AuthState {
   setAuth: (token: string, user: AuthUser) => void
   setUser: (user: AuthUser) => void
   logout: () => void
+  canAccess: (role: "passenger" | "driver" | "admin") => boolean
 }
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       token: null,
       user: null,
       setAuth: (token, user) => set({ token, user }),
       setUser: (user) => set({ user }),
       logout: () => set({ token: null, user: null }),
+      canAccess: (role) => {
+        const user = get().user
+        return user?.role === role
+      },
     }),
     {
       name: "meu_wawa_auth",
