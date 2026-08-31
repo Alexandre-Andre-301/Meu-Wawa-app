@@ -1,122 +1,145 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { MapPinned, UserCircle2 } from 'lucide-react'
 
-function App() {
-  const [count, setCount] = useState(0)
+import { Button } from '@/components/ui/button'
+import { useAuthStore } from '@/store/auth'
 
+function HomePage() {
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <div className="container mx-auto flex flex-col items-center gap-6 px-4 py-16 text-center">
+      <MapPinned className="size-16 text-primary" />
+      <h1 className="text-4xl font-bold">Meu Wawa</h1>
+      <p className="max-w-xl text-muted-foreground">
+        Encontre os Wawas e as rotas disponíveis em Luanda. A ponte entre
+        passageiros e motoristas.
+      </p>
+      <Button asChild>
+        <Link to="/routes">Ver rotas disponíveis</Link>
+      </Button>
+    </div>
   )
 }
 
-export default App
+function RoutesPage() {
+  return (
+    <div className="container mx-auto px-4 py-10">
+      <h2 className="mb-4 text-2xl font-semibold">Rotas</h2>
+      <p className="text-muted-foreground">
+        As rotas serão listadas aqui (Fase de rotas).
+      </p>
+    </div>
+  )
+}
+
+function LoginPage() {
+  const user = useAuthStore((s) => s.user)
+  return (
+    <div className="container mx-auto max-w-sm px-4 py-12">
+      <h2 className="mb-4 text-2xl font-semibold">Entrar</h2>
+      {user && <Navigate to={user.role === 'admin' ? '/admin' : '/driver'} replace />}
+      <p className="text-muted-foreground">Formulário de login (Fase de autenticação).</p>
+    </div>
+  )
+}
+
+function RegisterPage() {
+  return (
+    <div className="container mx-auto max-w-sm px-4 py-12">
+      <h2 className="mb-4 text-2xl font-semibold">Registar motorista</h2>
+      <p className="text-muted-foreground">Formulário de registo (Fase de autenticação).</p>
+    </div>
+  )
+}
+
+function DriverPage() {
+  return (
+    <div className="container mx-auto px-4 py-10">
+      <h2 className="text-2xl font-semibold">Dashboard de motorista</h2>
+      <p className="mt-2 text-muted-foreground">Em construção.</p>
+    </div>
+  )
+}
+
+function AdminPage() {
+  return (
+    <div className="container mx-auto px-4 py-10">
+      <h2 className="text-2xl font-semibold">Dashboard de administrador</h2>
+      <p className="mt-2 text-muted-foreground">Em construção.</p>
+    </div>
+  )
+}
+
+function NotFound() {
+  return (
+    <div className="container mx-auto px-4 py-20 text-center">
+      <h2 className="text-3xl font-bold">404</h2>
+      <p className="mt-2 text-muted-foreground">Página não encontrada.</p>
+    </div>
+  )
+}
+
+function Layout() {
+  const { user, logout } = useAuthStore()
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <header className="border-b">
+        <div className="container mx-auto flex h-16 items-center justify-between px-4">
+          <NavLink to="/" className="flex items-center gap-2 font-bold">
+            <MapPinned className="size-6 text-primary" />
+            Meu Wawa
+          </NavLink>
+          <nav className="flex items-center gap-2">
+            <Button asChild variant="ghost" size="sm">
+              <NavLink to="/routes">Rotas</NavLink>
+            </Button>
+            {user ? (
+              <>
+                {user.role === 'driver' && (
+                  <Button asChild variant="ghost" size="sm">
+                    <NavLink to="/driver">Motorista</NavLink>
+                  </Button>
+                )}
+                {user.role === 'admin' && (
+                  <Button asChild variant="ghost" size="sm">
+                    <NavLink to="/admin">Admin</NavLink>
+                  </Button>
+                )}
+                <Button variant="ghost" size="sm" onClick={logout}>
+                  Sair
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button asChild variant="ghost" size="sm">
+                  <NavLink to="/login">Entrar</NavLink>
+                </Button>
+                <Button asChild size="sm">
+                  <NavLink to="/register">
+                    <UserCircle2 /> Registar
+                  </NavLink>
+                </Button>
+              </>
+            )}
+          </nav>
+        </div>
+      </header>
+
+      <main className="flex-1">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/routes" element={<RoutesPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/driver" element={<DriverPage />} />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+    </div>
+  )
+}
+
+export default function App() {
+  return <Layout />
+}
