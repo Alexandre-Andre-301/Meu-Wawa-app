@@ -7,7 +7,6 @@ import { registerDriver } from "@/services/auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useToast } from "@/hooks/use-toast"
-import { cn } from "@/lib/utils"
 
 const driverRegisterSchema = z.object({
   full_name: z.string().min(3, "Nome completo obrigatório"),
@@ -54,14 +53,8 @@ export default function RegisterPage() {
           role: response.role as "passenger" | "driver" | "admin",
           status: me.status ?? "active",
         })
-      } catch (e) {
-        setUser({
-          id: me.id,
-          email: "",
-          phone: "",
-          role: response.role,
-          status: "active",
-        })
+      } catch {
+        console.error("Não foi possível ler /auth/me depois do registo")
       }
       if (response.role === "admin") navigate("/admin")
       else if (response.role === "driver") navigate("/driver")
@@ -88,7 +81,6 @@ export default function RegisterPage() {
         <Input
           type="text"
           placeholder="Nome completo"
-          name="full_name"
           {...register("full_name", { required: true })}
           disabled={isLoading}
         />
@@ -98,7 +90,6 @@ export default function RegisterPage() {
         <Input
           type="text"
           placeholder="Telefone (ex: 923000001)"
-          name="phone"
           {...register("phone", { required: true, minLength: 9 })}
           disabled={isLoading}
         />
@@ -108,14 +99,12 @@ export default function RegisterPage() {
         <Input
           type="email"
           placeholder="Email (opcional)"
-          name="email"
           {...register("email")}
           disabled={isLoading}
         />
         <Input
           type="password"
           placeholder="Senha"
-          name="password"
           {...register("password", { required: true, minLength: 6 })}
           disabled={isLoading}
         />
@@ -125,14 +114,12 @@ export default function RegisterPage() {
         <Input
           type="text"
           placeholder="Número do documento (opcional)"
-          name="document_number"
           {...register("document_number")}
           disabled={isLoading}
         />
         <Input
           type="text"
           placeholder="Número da carta de condução (opcional)"
-          name="license_number"
           {...register("license_number")}
           disabled={isLoading}
         />

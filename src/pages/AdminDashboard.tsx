@@ -1,57 +1,45 @@
 import { useState, useEffect } from "react"
-import { useNavigate, useParams } from "react-router-dom"
+import { useNavigate } from "react-router-dom"
 import { useAuthStore } from "@/store/auth"
 import { api } from "@/lib/api"
-import { useQuery, useMutation } from "@tanstack/react-query"
-import { useToast } from "@/hooks/use-toast"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useSocket } from "@/hooks/use-socket"
-import { z } from "zod"
 import UserManagementSidebar from "@/components/admin/UserManagementSidebar"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+
+interface AdminUser {
+  id: number
+  email: string | null
+  phone: string | null
+  role: string
+  status: string
+  driver?: { id: number; full_name: string } | null
+}
 
 export default function AdminDashboard() {
   const navigate = useNavigate()
   const { user, logout } = useAuthStore()
-  const { toast } = useToast()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const queryClient = useQueryClient()
 
-  // Schemas Zod para mutações
-  const createPassengerSchema = z.object({
-    email: z.string().email("Email inválido").optional(),
-    phone: z.string().min(9, "Telefone inválido").optional(),
-  })
-
-  type CreatePassengerFormValues = z.infer<typeof createPassengerSchema>
-
-  const createDriverSchema = z.object({
-    full_name: z.string().min(3, "Nome completo obrigatório"),
-    phone: z.string().min(9, "Telefone obrigatório"),
-    email: z.string().email("Email inválido").optional(),
-    document_number: z.string().optional(),
-    license_number: z.string().optional(),
-  })
-
-  type CreateDriverFormValues = z.infer<typeof createDriverSchema>
-
-  // Verificar se é admin
-  if (user?.role !== "admin") {
-    navigate("/")
-    return null
-  }
-
-  // Query users
-  const { data: users, isLoading: usersLoading, refetch } = useQuery({
+  // Query users — a API devolve { users: [...] }, não um array
+  const { data: users, isLoading: usersLoading, refetch } = useQuery<AdminUser[]>({
     queryKey: ["admin:users"],
     queryFn: async () => {
-      const res = await api.get("admin/users")
-      return res.data
+      const res = await api.get<{ users: AdminUser[] }>("admin/users")
+      return res.data.users
     },
     enabled: user?.role === "admin",
   })
 
   // Query stats
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const { data: stats, isLoading: statsLoading } = useQuery<{
+    total_users: number
+    total_drivers: number
+    total_vehicles: number
+    total_trips?: number
+    active_trips?: number
+  }>({
     queryKey: ["admin:stats"],
     queryFn: async () => {
       const res = await api.get("admin/stats")
@@ -60,33 +48,17 @@ export default function AdminDashboard() {
     enabled: user?.role === "admin",
   })
 
-  // Mutation: create passenger
-  const { mutate: createPassenger, isPending: createPassengerPending } = useMutation({
-    mutationFn: (body: CreatePassengerFormValues) => {
-      return api.post("/api/admin/create-passenger", body)
-    },
-  })
-
-  // Mutation: create driver
-  const { mutate: createDriver, isPending: createDriverPending } = useMutation({
-    mutationFn: (body: CreateDriverFormValues) => {
-      return api.post("/api/admin/create-driver", body)
-    },
-  })
-
-  // Socket para atualizar lista em tempo real
-  const { socket, emit, on, off } = useSocket("/ws")
+  // Recarrega a lista quando o socket avisa de uma criação
+  const { on } = useSocket("/ws")
   useEffect(() => {
-    if (!user?.role?.includes("admin")) return
-
-    on("user:created", () => {
+    const unsubscribe = on("user:created", () => {
       refetch()
+      queryClient.invalidateQueries({ queryKey: ["admin:stats"] })
     })
+    return unsubscribe
+  }, [on, refetch, queryClient])
 
-    return () => {
-      off("user:created")
-    }
-  }, [user, refetch])
+  if (user?.role !== "admin") return null
 
   return (
     <div className="min-h-screen bg-background p-6">
@@ -212,91 +184,6 @@ export default function AdminDashboard() {
               </table>
             </div>
           )}
-
-          {!usersLoading && users && users.length === 0 && (
-            <p className="text-muted-foreground">Nenhum usuário cadastrado.</p>
-          )}
-        </div>
-
-        {/* Seção: Criar Novo Usuário */}
-        <div className="bg-card p-6 rounded-xl">
-          <h3 className="text-xl font-semibold mb-4">Criar Novo Usuário</h3>
-
-          {/* Formulário Passageiro */}
-          <div className="mb-4">
-            <h4 className="font-medium mb-2">Criar Passageiro</h4>
-            <Input
-              type="email"
-              placeholder="Email"
-              name="email"
-              disabled={createPassengerPending}
-            />
-            <Input
-              type="text"
-              placeholder="Telefone (opcional)"
-              name="phone"
-              disabled={createPassengerPending}
-            />
-            <Button
-              disabled={createPassengerPending}
-              className="w-full"
-              onClick={() => {
-                createPassenger({ email: "", phone: "" })
-              }}
-            >
-              {createPassengerPending ? "Criando..." : "Criar Passageiro"}
-            </Button>
-          </div>
-
-          {/* Formulário Motorista */}
-          <div className="mb-4">
-            <h4 className="font-medium mb-2">Criar Motorista</h4>
-            <Input
-              type="text"
-              placeholder="Nome Completo"
-              name="full_name"
-              disabled={createDriverPending}
-            />
-            <Input
-              type="email"
-              placeholder="Email (opcional)"
-              name="email"
-              disabled={createDriverPending}
-            />
-            <Input
-              type="text"
-              placeholder="Telefone (obrigatório)"
-              name="phone"
-              disabled={createDriverPending}
-            />
-            <Input
-              type="text"
-              placeholder="Documento (opcional)"
-              name="document_number"
-              disabled={createDriverPending}
-            />
-            <Input
-              type="text"
-              placeholder="CNH (opcional)"
-              name="license_number"
-              disabled={createDriverPending}
-            />
-            <Button
-              disabled={createDriverPending}
-              className="w-full"
-              onClick={() => {
-                createDriver({
-                  full_name: "",
-                  email: "",
-                  phone: "",
-                  document_number: "",
-                  license_number: "",
-                })
-              }}
-            >
-              {createDriverPending ? "Criando..." : "Criar Motorista"}
-            </Button>
-          </div>
         </div>
       </div>
     </div>

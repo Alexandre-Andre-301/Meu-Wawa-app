@@ -1,5 +1,5 @@
-import { Link, NavLink, Navigate, Routes, Route, useLocation } from "react-router-dom"
-import { MapPinned, UserCircle2 } from "lucide-react"
+import { NavLink, Navigate, Routes, Route } from "react-router-dom"
+import { MapPinned } from "lucide-react"
 
 import { useAuthStore } from "@/store/auth"
 import { Button } from "@/components/ui/button"
@@ -11,11 +11,9 @@ import LoginPage from "../pages/LoginPage.tsx"
 import RegisterPage from "../pages/RegisterPage.tsx"
 import AdminDashboard from "../pages/AdminDashboard.tsx"
 import DriverPage from "../pages/DriverPage.tsx"
-import AdminPage from "../pages/AdminPage.tsx"
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuthStore()
-  const location = useLocation()
 
   if (user) {
     if (user.role === "admin") return <Navigate to="/admin" replace />
@@ -33,7 +31,7 @@ function AuthenticatedRoute({
   children: React.ReactNode
   role?: "passenger" | "driver" | "admin"
 }) {
-  const { user, canAccess, logout } = useAuthStore()
+  const { user, canAccess } = useAuthStore()
 
   if (role && !canAccess(role)) {
     if (user?.role === "admin" && !canAccess("driver")) {
