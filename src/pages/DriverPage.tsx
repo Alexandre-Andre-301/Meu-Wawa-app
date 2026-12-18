@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { useForm } from "react-hook-form"
+import { z } from "zod"
+import { zodResolver } from "@hookform/resolvers/zod"
 import { useAuthStore } from "@/store/auth"
 import { api } from "@/lib/api"
 import { Button } from "@/components/ui/button"
@@ -13,6 +15,23 @@ export default function DriverPage() {
   const navigate = useNavigate()
   const { user } = useAuthStore()
   const { toast } = useToast()
+
+  // Formulário: iniciar viagem com validação Zod
+  const startTripSchema = z.object({
+    vehicle_id: z.number().int().positive("ID do veículo inválido"),
+    route_id: z.number().int().positive("ID da rota inválida"),
+  })
+
+  type StartTripFormValues = z.infer<typeof startTripSchema>
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+  } = useForm<StartTripFormValues>({
+    resolver: zodResolver(startTripSchema),
+  })
 
   // Query: active trip
   const { data: activeTrip, isLoading: activeLoading } = useQuery({
@@ -38,8 +57,8 @@ export default function DriverPage() {
     enabled: !!user?.role?.includes("driver"),
   })
 
-  // Mutation: start trip
-  const { mutate: startTrip, isPending: startPending } = useMutation({
+// Mutation: start trip
+const { mutate: startTrip, isPending: startPending } = useMutation({
     mutationFn: async ({ vehicle_id, route_id }) => {
       const res = await api.post("/api/trips/start", {
         driver_id: user?.id,
@@ -123,10 +142,7 @@ export default function DriverPage() {
 
         {!activeTrip?.active && (
           <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              startTrip({ vehicle_id: 1, route_id: 1 })
-            }}
+            onSubmit={handleSubmit((data) => startTrip(data))}
             className="space-y-4"
             disabled={startPending}
           >
@@ -136,14 +152,24 @@ export default function DriverPage() {
                   Veículo
                   <span className="text-red-500">*</span>
                 </label>
-                <Input type="number" name="vehicle_id" placeholder="ID do veículo" required />
+                <Input
+                  type="number"
+                  name="vehicle_id"
+                  placeholder="ID do veículo"
+                  required
+                />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-2">
                   Rota
                   <span className="text-red-500">*</span>
                 </label>
-                <Input type="number" name="route_id" placeholder="ID da rota" required />
+                <Input
+                  type="number"
+                  name="route_id"
+                  placeholder="ID da rota"
+                  required
+                />
               </div>
             </div>
             <Button type="submit" disabled={startPending}>

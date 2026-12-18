@@ -48,7 +48,7 @@ export default function RegisterPage() {
           headers: { Authorization: `Bearer ${response.access_token}` },
         }).then((r) => r.json())
         setUser({
-          id: me.id || 1,
+          id: me.id,
           email: me.email ?? "",
           phone: me.phone ?? "",
           role: response.role as "passenger" | "driver" | "admin",
@@ -56,7 +56,7 @@ export default function RegisterPage() {
         })
       } catch (e) {
         setUser({
-          id: 1,
+          id: me.id,
           email: "",
           phone: "",
           role: response.role,

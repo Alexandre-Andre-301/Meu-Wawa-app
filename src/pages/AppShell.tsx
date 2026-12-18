@@ -6,8 +6,10 @@ import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/use-toast"
 import HomePage from "../pages/HomePage.tsx"
 import RoutesPage from "../pages/RoutesPage.tsx"
+import MapPage from "../pages/MapaPage.tsx"
 import LoginPage from "../pages/LoginPage.tsx"
 import RegisterPage from "../pages/RegisterPage.tsx"
+import AdminDashboard from "../pages/AdminDashboard.tsx"
 import DriverPage from "../pages/DriverPage.tsx"
 import AdminPage from "../pages/AdminPage.tsx"
 
@@ -91,6 +93,16 @@ export function AppShell() {
                 <Button variant="ghost" size="sm" onClick={handleLogout}>
                   Sair
                 </Button>
+                {user.role === "admin" && (
+                  <>
+                    <Button asChild variant="ghost" size="sm">
+                      <NavLink to="/admin/user/create-passenger">Criar Passageiro</NavLink>
+                    </Button>
+                    <Button asChild variant="ghost" size="sm">
+                      <NavLink to="/admin/user/create-driver">Criar Motorista</NavLink>
+                    </Button>
+                  </>
+                )}
               </>
             ) : (
               <>
@@ -110,6 +122,7 @@ export function AppShell() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/routes" element={<RoutesPage />} />
+          <Route path="/mapa" element={<MapPage />} />
           <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
           <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
           <Route
@@ -124,7 +137,7 @@ export function AppShell() {
             path="/admin"
             element={
               <AuthenticatedRoute role="admin">
-                <AdminPage />
+                <AdminDashboard />
               </AuthenticatedRoute>
             }
           />

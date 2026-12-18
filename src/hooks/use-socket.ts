@@ -1,10 +1,12 @@
 import { useEffect, useRef } from "react"
 
-export function useSocket(namespace: string) {
+export function useSocket(namespace: string, token?: string) {
   const ref = useRef<any>()
 
   useEffect(() => {
-    const url = `${process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:8000"}${namespace}`
+    // Use Vite's import.meta.env for public URL, fallback to default
+    const baseUrl = import.meta.env.VITE_SOCKET_URL || "http://localhost:8000"
+    const url = `${baseUrl}${namespace}`
     ref.current = new WebSocket(url)
 
     ref.current.onopen = () => {
@@ -31,13 +33,15 @@ export function useSocket(namespace: string) {
     return () => {
       ref.current?.close()
     }
-  }, [namespace])
+  }, [namespace, token])
 
   return {
     socket: ref.current,
     emit: (event: string, data: any) => {
       if (ref.current && ref.current.readyState === WebSocket.OPEN) {
-        ref.current.send(JSON.stringify({ event, data }))
+        // Include token in the message for backend authentication
+        const tokenToUse = token || localStorage.getItem("meu_wawa_token")
+        ref.current.send(JSON.stringify({ event, data, token: tokenToUse }))
       }
     },
     on: (event: string, handler: (data: any) => void) => {

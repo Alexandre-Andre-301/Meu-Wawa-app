@@ -18,7 +18,7 @@ export async function login(
   identifier: string,
   password: string
 ): Promise<TokenResponse> {
-  const { data } = await api.post<TokenResponse>("/auth/login", {
+  const { data } = await api.post<TokenResponse>("auth/login", {
     identifier,
     password,
   })
@@ -34,7 +34,7 @@ export async function registerDriver(body: {
   license_number?: string
 }): Promise<TokenResponse> {
   const { data } = await api.post<TokenResponse>(
-    "/auth/driver/register",
+    "auth/driver/register",
     body
   )
   return data
@@ -46,13 +46,13 @@ export async function registerPassenger(body: {
   password: string
 }): Promise<TokenResponse> {
   const { data } = await api.post<TokenResponse>(
-    "/auth/passenger/register",
+    "auth/passenger/register",
     body
   )
   return data
 }
 
 export async function getMe(): Promise<AuthUser> {
-  const { data } = await api.get<AuthUser>("/auth/me")
+  const { data } = await api.get<AuthUser>("auth/me")
   return data
 }

@@ -44,7 +44,7 @@ export default function LoginPage() {
           headers: { Authorization: `Bearer ${response.access_token}` },
         }).then((r) => r.json())
         setUser({
-          id: me.id || 1,
+          id: me.id,
           email: me.email ?? "",
           phone: me.phone ?? "",
           role: response.role as "passenger" | "driver" | "admin",
@@ -74,7 +74,6 @@ export default function LoginPage() {
         <Input
           type="text"
           placeholder="Email ou telefone"
-          name="identifier"
           {...register("identifier", { required: true })}
           disabled={isLoading}
         />
@@ -84,7 +83,6 @@ export default function LoginPage() {
         <Input
           type="password"
           placeholder="Senha"
-          name="password"
           {...register("password", { required: true, minLength: 6 })}
           disabled={isLoading}
         />
