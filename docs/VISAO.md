@@ -32,9 +32,9 @@ Não é um aplicativo de pagamento, não emite bilhetes, não tem nada a ver com
 
 | Actor | O que a interface lhe mostra hoje | O que o produto lhe promete |
 |---|---|---|
-| **Passageiro** (`role="passenger"`) | Página inicial com rotas e favoritos; `/mapa` é um Placeholder de 9 linhas (`MapaPage.tsx`). | Ver posições em tempo real, favoritar rotas, receber ETA. |
-| **Motorista** (`role="driver"`) | `/driver` existe mas **não compila** — 13 erros de TypeScript em `DriverPage.tsx`. | Iniciar e terminar viagem, enviar posição. |
-| **Administrador** (`role="admin"`) | `/admin` existe mas **não compila** — 6 erros em `AdminDashboard.tsx`, mais os do `UserManagementSidebar.tsx`, que usa `api` sem o importar. | Criar contas, aprovar motoristas, gerir frota e rotas. |
+| **Passageiro** (`role="passenger"`) | Página inicial com pesquisa de rotas e favoritos, a compilar desde `7308bae`; `/mapa` é um placeholder de 7 linhas (`MapaPage.tsx`) e `/rotas` idem. Com a base vazia, não há rota a mostrar. | Ver posições em tempo real, favoritar rotas, receber ETA. |
+| **Motorista** (`role="driver"`) | `/driver` compila, mas as chamadas saem para `/api/api/trips/...` (T21) e falham. Fora do âmbito da demo de hoje. | Iniciar e terminar viagem, enviar posição. |
+| **Administrador** (`role="admin"`) | `/admin` compila e lista utilizadores e estatísticas reais; os dois caminhos de criação de conta foram ligados aos endpoints que existem (`7308bae`). Não há aprovação de motoristas nem gestão de frota na interface. | Criar contas, aprovar motoristas, gerir frota e rotas. |
 
 **A conta `admin` é uma pessoa, não três perfis.** `Driver.status` tem `pending`/`approved` (`models/user.py:60`) mas **não existe endpoint de aprovação**: criar um motorista aprova-o. Se o cliente quer filtrar quem entra na frota, é trabalho novo, não configuração. Ver §6.
 
@@ -54,9 +54,9 @@ Não é um aplicativo de pagamento, não emite bilhetes, não tem nada a ver com
 
 | Rota | Ficheiro | Estado |
 |---|---|---|
-| `/` | `HomePage.tsx` (79 linhas) | Funcional pela metade: fetch de favoritos sem estado de carregamento nem erro; chama `toggleFavorite(0)` com `routeId` fixo a 0 (`HomePage.tsx:11`). |
+| `/` | `HomePage.tsx` (90 linhas) | Pesquisa de rotas a funcionar; a lista de favoritos tem estados de carregamento, vazio e erro desde `7308bae`. Mas depende de `/api/favorites`, que é 404 (T05) — em demo mostra o estado de erro. |
 | `/routes` | `RoutesPage.tsx` (9 linhas) | Placeholder. Texto literal: «As rotas serão listadas aqui.» |
-| `/mapa` | `MapaPage.tsx` (9 linhas) | Placeholder. `leaflet` e `react-leaflet` estão instalados e `.leaflet-container` no CSS, mas nada é importado. |
+| `/mapa` | `MapaPage.tsx` (7 linhas) | Placeholder. `leaflet` e `react-leaflet` estão instalados e `.leaflet-container` no CSS, mas nada é importado. |
 | `/login` | `LoginPage.tsx` | O único ecrã com hipótese de funcionar. 3 erros por corrigir. |
 | `/register` | `RegisterPage.tsx` | 9 erros, entre eles `me` fora de scope no `catch` (`RegisterPage.tsx:59`) e `name` declarado duas vezes em seis sítios. |
 | `/driver` | `DriverPage.tsx` | Não compila (13 erros) e, quando compilasse, chamaria `/api/api/trips/...` — ver [ESTADO.md](ESTADO.md) §3. |
@@ -64,11 +64,11 @@ Não é um aplicativo de pagamento, não emite bilhetes, não tem nada a ver com
 | — | `App.tsx` | **Código morto**: nunca é importado; o ponto de entrada é `main.tsx`. |
 | — | `AdminPage.tsx` | **Código morto**: importado em `AppShell.tsx:14` mas nunca renderizado. |
 
-Duas ligações do menu — `AppShell.tsx:99` e `:102` — apontam para `/admin/user/create-passenger` e `/admin/user/create-driver`, **que não têm `<Route>`**. Caem no catch-all `AppShell.tsx:144` e devolvem o utilizador à página inicial sem explicação.
+Duas ligações do menu — `AppShell.tsx:97` e `:100` — apontam para `/admin/user/create-passenger` e `/admin/user/create-driver`, **que não têm `<Route>`**. Caem no catch-all `AppShell.tsx:142` e devolvem o utilizador à página inicial sem explicação. O formulário que existia no painel foi ligado aos endpoints reais de registo em `7308bae`; estas duas ligações do cabeçalho são o que resta do caminho partido (T25).
 
 ## 5. Stack, e onde vive cada coisa
 
-- **API**: Python + FastAPI + SQLAlchemy 2.0 + SQLite, JWT (`python-jose`) e bcrypt. Raiz: `Meu-Wawa-app-backend/backend/`. 24 endpoints declarados, 18 deles inalcançáveis ou partidos.
+- **API**: Python + FastAPI + SQLAlchemy 2.0 + SQLite, JWT (`python-jose`) e bcrypt. Raiz: `Meu-Wawa-app-backend/backend/`. 23 endpoints declarados, 20 montados; os três que faltam são os de favoritos, nunca ligados em `main.py`. Os dados é que não existem: a base local não tem seed, por isso tudo responde `[]`.
 - **Interface**: React 19 + TypeScript + Vite + Tailwind + shadcn/ui, React Query, Zustand com `persist`, axios, react-router. Raiz: `Meu-Wawa-app/`.
 - O axios tem `baseURL: "/api"` (`lib/api.ts:4`) e o Vite faz proxy de `/api` para `127.0.0.1:8000` (`vite.config.ts:17`). **Em produção não há nenhum `.env`:** a URL do backend não é configurável.
 - Não há **testes** em nenhum dos dois repositórios, nem **CI**, nem **Dockerfile**, nem **migrações** (o esquema nasce de `create_all`, `main.py:24-26`).
