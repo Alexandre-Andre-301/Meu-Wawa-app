@@ -49,8 +49,8 @@ export default function LoginPage() {
           role: response.role as "passenger" | "driver" | "admin",
           status: me.status ?? "active",
         })
-      } catch (e) {
-        // ok
+      } catch {
+        // o token ja esta gravado; /auth/me e so para encher o perfil
       }
       if (response.role === "admin") navigate("/admin")
       else if (response.role === "driver") navigate("/driver")
