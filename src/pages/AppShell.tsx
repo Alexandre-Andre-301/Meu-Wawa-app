@@ -1,7 +1,8 @@
 import { NavLink, Navigate, Routes, Route } from "react-router-dom"
-import { MapPinned } from "lucide-react"
+import { Bus, LayoutDashboard, LogOut, Map as MapIcon, MapPinned, Route as RouteIcon, Home } from "lucide-react"
 
 import { useAuthStore } from "@/store/auth"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/use-toast"
 import HomePage from "../pages/HomePage.tsx"
@@ -66,49 +67,45 @@ export function AppShell() {
     })
   }
 
+  // A demo é um telemóvel: as três páginas que existem de verdade, sempre à mão
+  // em baixo. Nada entra aqui sem <Route> — foi assim que T25 nasceu.
+  const tabs = [
+    user?.role === "driver"
+      ? { to: "/driver", label: "Viagem", Icon: Bus }
+      : user?.role === "admin"
+        ? { to: "/admin", label: "Painel", Icon: LayoutDashboard }
+        : { to: "/", label: "Início", Icon: Home },
+    { to: "/routes", label: "Rotas", Icon: RouteIcon },
+    { to: "/mapa", label: "Mapa", Icon: MapIcon },
+  ]
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="border-b">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4">
-          <NavLink to="/" className="flex items-center gap-2 font-bold">
-            <MapPinned className="size-6 text-primary" />
-            Meu Wawa
+    <div className="flex min-h-screen flex-col bg-wawa-paper">
+      <header className="sticky top-0 z-40 border-b-2 border-wawa-ink bg-wawa-yellow">
+        <div className="mx-auto flex h-14 max-w-md items-center justify-between px-4">
+          <NavLink to="/" className="flex items-baseline gap-2">
+            <MapPinned className="size-5 text-wawa-ink" />
+            <span className="text-xl font-black italic tracking-tighter text-wawa-ink">
+              WAWA
+            </span>
+            <span className="text-[10px] font-bold tracking-[0.25em] text-wawa-ink">
+              LUANDA
+            </span>
           </NavLink>
-          <nav className="flex items-center gap-2">
-            <Button asChild>
-              <NavLink to="/routes">Rotas</NavLink>
+          {user ? (
+            <Button variant="ghost" size="sm" onClick={handleLogout} aria-label="Sair">
+              <LogOut className="size-4" />
+              Sair
             </Button>
-            {user ? (
-              <>
-                {user.role === "driver" && (
-                  <Button asChild variant="ghost" size="sm">
-                    <NavLink to="/driver">Motorista</NavLink>
-                  </Button>
-                )}
-                {user.role === "admin" && (
-                  <Button asChild variant="ghost" size="sm">
-                    <NavLink to="/admin">Admin</NavLink>
-                  </Button>
-                )}
-                <Button variant="ghost" size="sm" onClick={handleLogout}>
-                  Sair
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button asChild variant="ghost" size="sm">
-                  <NavLink to="/login">Entrar</NavLink>
-                </Button>
-                <Button asChild size="sm">
-                  <NavLink to="/register">Registar motorista</NavLink>
-                </Button>
-              </>
-            )}
-          </nav>
+          ) : (
+            <Button asChild size="sm">
+              <NavLink to="/login">Entrar</NavLink>
+            </Button>
+          )}
         </div>
       </header>
 
-      <main className="flex-1">
+      <main className="mx-auto w-full max-w-md flex-1 px-4 pb-28 pt-6">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/routes" element={<RoutesPage />} />
@@ -142,6 +139,37 @@ export function AppShell() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+
+      <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 border-t-2 border-wawa-ink bg-card">
+        <div className="grid grid-cols-3">
+          {tabs.map(({ to, label, Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === "/"}
+              className={({ isActive }) =>
+                cn(
+                  "flex flex-col items-center gap-1 py-3 text-[11px] font-bold uppercase tracking-wide",
+                  isActive
+                    ? "bg-wawa-yellow text-wawa-ink"
+                    : "text-muted-foreground hover:bg-muted",
+                )
+              }
+            >
+              <Icon className="size-5" />
+              {label}
+            </NavLink>
+          ))}
+        </div>
+        {!user && (
+          <NavLink
+            to="/register"
+            className="block border-t-2 border-wawa-ink bg-wawa-red py-3 text-center text-[11px] font-bold uppercase tracking-wide text-white"
+          >
+            Registar motorista
+          </NavLink>
+        )}
+      </nav>
 
       <Toaster />
     </div>

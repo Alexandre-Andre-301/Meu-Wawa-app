@@ -143,70 +143,60 @@ export default function DriverPage() {
   }, [user, socket, emit])
 
   return (
-    <div className="container mx-auto px-4 py-6 pb-24">
-      <h2 className="text-2xl font-semibold mb-6">Dashboard de Motorista</h2>
+    <div className="flex flex-col gap-6">
+      <h2 className="wawa-title text-3xl">Viagem</h2>
 
-      {/* Active Trip Section */}
-      <div className="bg-card p-6 rounded-xl mb-8 shadow-sm">
-        <h3 className="text-xl font-semibold mb-4">Viagem Ativa</h3>
+      {/* Viagem ativa */}
+      <section className="wawa-card">
+        <div className={`wawa-band ${activeTrip?.active ? "wawa-band-red" : ""}`}>
+          <span>Viagem ativa</span>
+          {activeTrip?.active && <span>no ar</span>}
+        </div>
+        <div className="space-y-4 p-5">
+          {activeLoading && <p className="text-sm text-muted-foreground">A carregar…</p>}
 
-        {activeLoading && <p>Carregando...</p>}
+          {activeTrip?.active && (
+            <>
+              <p className="wawa-title text-xl">{activeTrip.trip?.route?.name ?? "Rota"}</p>
+              <p className="text-sm text-muted-foreground">
+                {activeTrip.trip?.vehicle?.plate ?? "Sem veículo"} ·{" "}
+                {activeTrip.trip?.started_at
+                  ? new Date(activeTrip.trip.started_at).toLocaleTimeString("pt-PT", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : "—"}{" "}
+                de saída
+              </p>
+              <Button
+                variant="destructive"
+                onClick={() => finishTrip(activeTrip.trip!.id)}
+                disabled={finishPending}
+              >
+                {finishPending ? "A terminar…" : "Terminar viagem"}
+              </Button>
+            </>
+          )}
 
-        {activeTrip?.active && (
-          <p className="text-sm text-yellow-800">
-            📍 Viagem em andamento - {activeTrip?.trip?.route?.name || "destino"}
-          </p>
-        )}
-
-        {!activeTrip?.active && (
-          <p className="text-muted-foreground">
-            Nenhuma viagem ativa. Clique em "Iniciar Viagem" para começar.
-          </p>
-        )}
-
-        {activeTrip?.active && (
-          <div className="mt-3">
-            <Button
-              onClick={() => finishTrip(activeTrip.trip!.id)}
-              disabled={finishPending}
-            >
-              {finishPending ? "Finalizando..." : "Terminar Viagem"}
-            </Button>
-          </div>
-        )}
-
-        {!activeTrip?.active && (
-          <form
-            onSubmit={handleSubmit((data) => startTrip(data))}
-            className="space-y-4"
-          >
-            <div className="grid grid-cols-2 gap-4">
+          {!activeLoading && !activeTrip?.active && (
+            <form onSubmit={handleSubmit((data) => startTrip(data))} className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Nenhuma viagem ativa. Escolhe o veículo e a rota para começar.
+              </p>
               <div>
-                <label className="block text-sm font-medium mb-2">
-                  Veículo
-                  <span className="text-red-500">*</span>
-                </label>
-                <select
-                  {...register("vehicle_id", { valueAsNumber: true })}
-                  className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
-                >
+                <label className="mb-1 block text-sm font-bold">Veículo</label>
+                <select className="wawa-select" {...register("vehicle_id", { valueAsNumber: true })}>
                   <option value={0}>Selecionar veículo</option>
                   {startableVehicles.map((vehicle) => (
                     <option key={vehicle.id} value={vehicle.id}>
-                      {vehicle.plate} · {vehicle.model} ({vehicle.capacity})
+                      {vehicle.plate} · {vehicle.model} ({vehicle.capacity} lugares)
                     </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium mb-2">
-                  Rota
-                  <span className="text-red-500">*</span>
-                </label>
-                <select
-                  {...register("route_id", { valueAsNumber: true })}
-                  className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
-                >
+                <label className="mb-1 block text-sm font-bold">Rota</label>
+                <select className="wawa-select" {...register("route_id", { valueAsNumber: true })}>
                   <option value={0}>Selecionar rota</option>
                   {routes.map((route) => (
                     <option key={route.id} value={route.id}>
@@ -215,53 +205,53 @@ export default function DriverPage() {
                   ))}
                 </select>
               </div>
-            </div>
-            <Button type="submit" disabled={startPending}>
-              {startPending ? "Iniciando..." : "Iniciar Viagem"}
-            </Button>
-          </form>
-        )}
+              <Button type="submit" className="w-full" disabled={startPending}>
+                {startPending ? "A iniciar…" : "Iniciar viagem"}
+              </Button>
+            </form>
+          )}
+        </div>
+      </section>
 
-        {/* Trip History Section */}
-        <div className="mt-8 pt-8 border-t">
-          <h3 className="text-xl font-semibold mb-4">Histórico de Viagens</h3>
-
-          {historyLoading && <p>Carregando histórico...</p>}
+      {/* Histórico */}
+      <section className="wawa-card">
+        <div className="wawa-band">
+          <span>Histórico de viagens</span>
+          {!historyLoading && <span>{history.length}</span>}
+        </div>
+        <div className="space-y-4 p-5">
+          {historyLoading && <p className="text-sm text-muted-foreground">A carregar…</p>}
 
           {!historyLoading && history.length === 0 && (
-            <p className="text-muted-foreground">Nenhuma viagem encontrada.</p>
+            <p className="text-sm text-muted-foreground">Nenhuma viagem encontrada.</p>
           )}
 
-          {!historyLoading && history.length > 0 && (
-            <div className="space-y-4">
-              {history.map((trip) => (
-                <div key={trip.id} className="p-4 rounded-xl border gray-200 hover:bg-gray-50">
-                  <p className="font-medium">
-                    Saída: {trip.started_at ? new Date(trip.started_at).toLocaleDateString() : "N/A"}
-                    {trip.ended_at ? ` - Chegada: ${new Date(trip.ended_at).toLocaleDateString()}` : " (em andamento)"}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {trip.route?.name || "Sem rota"} | {trip.vehicle?.plate || "Sem veículo"}
-                  </p>
-                  <span
-                    className={
-                      trip.status === "completed"
-                        ? "bg-green-100 text-green-800 inline-block px-2 py-1 rounded"
-                        : trip.status === "cancelled"
-                          ? "bg-red-100 text-red-800 inline-block px-2 py-1 rounded"
-                          : "bg-yellow-100 text-yellow-800 inline-block px-2 py-1 rounded"
-                    }
-                  >
-                    {trip.status}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {historyLoading && <p>Carregando histórico...</p>}
+          {!historyLoading &&
+            history.map((trip) => (
+              <article key={trip.id} className="border-2 border-wawa-ink bg-wawa-paper p-4">
+                <p className="font-bold">{trip.route?.name ?? "Sem rota"}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {trip.vehicle?.plate ?? "Sem veículo"} ·{" "}
+                  {trip.started_at ? new Date(trip.started_at).toLocaleDateString("pt-PT") : "—"}
+                  {trip.ended_at
+                    ? ` → ${new Date(trip.ended_at).toLocaleDateString("pt-PT")}`
+                    : " → em andamento"}
+                </p>
+                <span
+                  className={
+                    trip.status === "completed"
+                      ? "mt-2 inline-block bg-green-100 px-2 py-1 text-xs font-bold uppercase text-green-800"
+                      : trip.status === "cancelled"
+                        ? "mt-2 inline-block bg-wawa-red px-2 py-1 text-xs font-bold uppercase text-white"
+                        : "mt-2 inline-block bg-wawa-yellow px-2 py-1 text-xs font-bold uppercase text-wawa-ink"
+                  }
+                >
+                  {trip.status}
+                </span>
+              </article>
+            ))}
         </div>
-      </div>
+      </section>
     </div>
   )
 }

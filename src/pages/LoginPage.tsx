@@ -67,34 +67,52 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="container mx-auto max-w-sm px-4 py-12">
-      <h2 className="mb-4 text-2xl font-semibold">Entrar</h2>
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <Input
-          type="text"
-          placeholder="Email ou telefone"
-          {...register("identifier", { required: true })}
-          disabled={isLoading}
-        />
-        {errors.identifier && (
-          <p className="text-sm text-destructive">{errors.identifier.message}</p>
-        )}
-        <Input
-          type="password"
-          placeholder="Senha"
-          {...register("password", { required: true, minLength: 6 })}
-          disabled={isLoading}
-        />
-        {errors.password && (
-          <p className="text-sm text-destructive">{errors.password.message}</p>
-        )}
-        <Button type="submit" disabled={isLoading}>
-          {isLoading ? "Entrando..." : "Entrar"}
-        </Button>
-      </form>
-      <p className="mt-4 text-sm text-muted-foreground">
-        Não tem conta? <a href="/register" className="underline text-primary">
-          Registar motorista
+    <div className="mx-auto w-full max-w-sm">
+      <div className="wawa-card">
+        <div className="wawa-band wawa-band-red">
+          <span className="text-base">Bem-vindo à Wawa</span>
+        </div>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 p-5">
+          <p className="text-sm text-muted-foreground">Aceda à sua conta</p>
+          <div>
+            <label className="mb-1 block text-sm font-bold">Número de Telemóvel</label>
+            <div className="flex gap-2">
+              <span className="flex h-11 items-center border-2 border-wawa-ink bg-muted px-3 text-sm font-bold">
+                +244
+              </span>
+              <Input
+                type="text"
+                inputMode="tel"
+                placeholder="9XX XXX XXX"
+                {...register("identifier", { required: true })}
+                disabled={isLoading}
+              />
+            </div>
+            {errors.identifier && (
+              <p className="mt-1 text-sm text-destructive">{errors.identifier.message}</p>
+            )}
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-bold">Palavra-passe</label>
+            <Input
+              type="password"
+              placeholder="••••••••"
+              {...register("password", { required: true, minLength: 6 })}
+              disabled={isLoading}
+            />
+            {errors.password && (
+              <p className="mt-1 text-sm text-destructive">{errors.password.message}</p>
+            )}
+          </div>
+          <Button type="submit" className="w-full" disabled={isLoading}>
+            {isLoading ? "A entrar..." : "Entrar"}
+          </Button>
+        </form>
+      </div>
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        Ainda não tem conta?{" "}
+        <a href="/register" className="font-bold text-primary underline underline-offset-4">
+          Registe-se
         </a>
       </p>
     </div>
