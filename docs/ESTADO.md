@@ -1,8 +1,8 @@
 # 2 — Estado real, medido
 
-**Estado: o frontend compila e a autenticação da API responde; o que falta é conteúdo e o mapa.** Medido a 18 de Dezembro de 2026, neste computador, com os comandos do §8 — não é impressão nem memória de revisão anterior. Cada número é reprodutível; se correres o §8 e sair diferente, o documento é que está velho.
+**Estado: o frontend compila, a autenticação responde e a base de demonstração tem conteúdo; o que falta é o mapa.** Medido a 19 de Dezembro de 2026, neste computador, com os comandos do §8 — não é impressão nem memória de revisão anterior. Cada número é reprodutível; se correres o §8 e sair diferente, o documento é que está velho.
 
-Reexecutado depois dos `fix` de hoje: frontend `7308bae` (T20), backend `9386cc8` + `a1bb79b` + `7e58fa3` (T01, T03). As linhas que estavam vermelhas no §2 e no §3 têm agora a prova da medição nova, e o que ficou por trás delas está escrito como ficou.
+Reexecutado a 19/12, depois dos `fix` de 18/12: frontend `8234af3` (T20, T21, T24, T25) e backend `7e58fa3` + a semente `415e1be` (T01, T03, T13). As linhas que estavam vermelhas no §2 e no §3 têm agora a prova da medição nova, e o que ficou por trás delas está escrito como ficou.
 
 Este documento existe para uma coisa: que a conversa com o cliente parta do que está construído e não do que está desenhado.
 
@@ -10,23 +10,28 @@ Este documento existe para uma coisa: que a conversa com o cliente parta do que 
 
 ## 1. Veredicto em três linhas
 
-1. `npm run build` **passa** — 0 erros de TypeScript, 1965 módulos, `dist/` com 467 kB de JS. Havia 53 erros em 9 ficheiros; a demo voltou a existir a 18/12 (`7308bae`).
-2. A API responde com um `Authorization: Bearer`: `GET /api/vehicles` → 200 `[]`, `GET /api/routes` → 200 `[]`, token inválido → **401** (era 500). Medido ao vivo. O `/api/favorites` continua **404** — falta o `include_router` (T05).
-3. A promessa central do produto — ver o wawa a mover-se — **continua a não existir** em nenhuns dos dois repositórios. O build verde não moveu um centímetro nisto (§4), e sem seed (§6) as listas todas respondem vazias: a app compila e mostra ecrãs sem nada.
+1. `npm run build` **passa** — 0 erros de TypeScript, `dist/` com 471 kB de JS e 28 kB de CSS. Havia 53 erros em 9 ficheiros; a demo voltou a existir a 18/12 (`7308bae`) e continua verde em `8234af3`.
+2. A API responde com um `Authorization: Bearer`: `GET /api/vehicles` → 200 com 15 veículos, `GET /api/routes` → 200 com 6 rotas, `GET /api/trips/history?driver_id=2` → 200 com 2 viagens, token inválido → **401** (era 500). Medido ao vivo. O `/api/favorites` continua **404** — falta o `include_router` (T05).
+3. A promessa central do produto — ver o wawa a mover-se — **continua a não existir** em nenhuns dos dois repositórios. O build verde e a semente não moveram um centímetro nisto (§4): há 29 paragens e 4 viagens na base, mas nenhuma posição entra depois do arranque da viagem.
 
 
 ## 2. Backend, provado ao vivo
 
-23 endpoints declarados (`grep -c '^@router\.\(get\|post\|put\|patch\|delete\)' app/api/*.py`), dos quais **20 montados**: o `/openapi.json` do servidor a correr declara 21 operações — 20 de API e mais `/health`. Os três que faltam são, exactamente, os três de favoritos. O estado abaixo não é lido do código: é a resposta de HTTP obtida contra `uvicorn` a correr, depois dos fixes de 18/12.
+23 endpoints declarados (`grep -c '^@router\.\(get\|post\|put\|patch\|delete\)' app/api/*.py`), dos quais **20 montados**: o `/openapi.json` do servidor a correr declara 21 operações — 20 de API e mais `/health`. Os três que faltam são, exactamente, os três de favoritos. O estado abaixo não é lido do código: é a resposta de HTTP obtida contra `uvicorn` a correr, depois dos fixes de 18/12 e **com a semente de 19/12 dentro da base** — por isso os totais deixaram de ser `[]`.
 
 | Router | Declarados | Estado provado |
 |---|---|---|
 | `/api/auth` | 4 | **Funciona.** `POST /login` → 200 com token; `GET /me` → 200. |
-| `/api/admin` | 2 | **Funciona.** `GET /users` e `GET /stats` → 200 com Bearer. |
-| `/api/vehicles` | 5 | **Responde.** `GET /api/vehicles` → 200 `[]` com Bearer; sem token → 401. Estava 422 sem param, 500 com ele. Lista vazia: não há seed (T13). |
-| `/api/routes` | 4 | **Responde.** `GET /api/routes` → 200 `[]`. Idem. |
-| `/api/trips` | 5 | **Meio.** Os nomes em falta (`datetime`, `timezone`, `RouteStop`) foram importados em `7e58fa3` e o interpretador confirma que resolvem; `start` e `eta/{trip_id}` ainda não foram provados por HTTP porque não há viagem na base. `GET /trips/active` → **422** com token válido: pede `driver_id` como *query param* obrigatório, não deriva o motorista do token (T10). |
+| `/api/admin` | 2 | **Funciona, com uma excepção mentirosa.** `GET /users` e `GET /stats` → 200 com Bearer, e o `total` do `/users` é `{users:[…], total:n}` — não um array. Mas `stats.pending_drivers` conta `User.status == "pending"` (`admin.py:50`), e `UserStatus` só tem `active`/`inactive`/`suspended`: **o número é 0 para sempre**. A aprovação pendente vive em `Driver.status` (`models/user.py:40-44`), que a query nem usa. T11. |
+| `/api/vehicles` | 5 | **Responde com dados.** `GET /api/vehicles` → 200 com os **15 veículos** da semente; sem token → 401. Estava 422 sem param, 500 com ele. |
+| `/api/routes` | 4 | **Responde com dados.** `GET /api/routes` → 200 com as **6 rotas**; `GET /api/routes/1` → 200 com `{route, stops}` e as 5 paragens. |
+| `/api/trips` | 5 | **Meio.** `GET /trips/history?driver_id=2` → 200 com 2 viagens e `GET /trips/active?driver_id=2` → 200 `{active: true}` — a viagem ativa da semente. `start` e `eta/{trip_id}` ainda não foram provados por HTTP. Continuam a pedir ids pela *query string* (T10), e há dois defeitos novos, medidos com a semente dentro: ver «Dois espaços de ids» abaixo. |
 | `/api/favorites` | 3 | **404 — não montados.** `main.py` importa e nunca inclui. |
+
+Dois espaços de ids, medidos a 19/12 com a conta de demonstração `923100001`:
+
+- **O `driver_id` que a API pede não é o id do utilizador autenticado.** O token deste motorista tem `sub: "4"` (`users.id` 4), mas as viagens estão indexadas por `drivers.id` — a ficha desse utilizador é o motorista **2**. `?driver_id=2` devolve a viagem ativa; `?driver_id=4` devolve «Nenhuma viagem ativa». O `DriverPage` manda `user?.id`, por isso o painel do motorista está sempre vazio para quem está seedado. T43.
+- **As viagens vêm sem relações.** `history` e `active` devolvem o `Trip` pelado (`route_id`, `vehicle_id`); não há `route` nem `vehicle` no JSON. As colunas «Sem rota» e «Sem veículo» do `DriverPage` nunca se enchem, e o `trip.route?.name` do cartão de viagem ativa cai sempre no substituto «destino». T44.
 
 O que estava por trás dos 500, e o que se fez:
 
@@ -37,12 +42,12 @@ O que estava por trás dos 500, e o que se fez:
 
 Nota de leitura, medida ficheiro a ficheiro: **há duas implementações de autenticação no mesmo produto.** `routes.py:5`, `trips.py:8` e `vehicles.py:6` usam o `require_roles` de `core/security.py`; `admin.py:5` usa o de `api/deps.py:41`, e `auth.py:5` e `favorites.py:5` usam o `get_current_user` de `deps.py:13`. Hoje as duas funcionam — mas `deps.py:33` recusa contas suspensas e a de `security.py` não, pelo que um utilizador suspenso passa nos três routers do primeiro grupo. É isso que T04 tem de resolver, e não é cosmético. Nota menor e reveladora: `vehicles.py` importa `require_roles` duas vezes (`:6` e `:8`, a segunda como `auth_require_roles`) — os dois módulos de auth estão no mesmo ficheiro.
 
-Prova de que o token saiu da URL, medida no `/openapi.json` de hoje: já não existe nenhum parâmetro `credentials`; os parâmetros de query que restam são filtros legítimos (`brand`, `plate`, `origin`, `destination`…) **e ids de corpo mal colocado** — `POST /api/trips/start` recebe `driver_id`, `vehicle_id` e `route_id` pela query string, que é precisamente a queixa de T10. Token inválido → **401** (era 500).
+Prova de que o token saiu da URL, medida no `/openapi.json` de 18/12: já não existe nenhum parâmetro `credentials`; os parâmetros de query que restam são filtros legítimos (`brand`, `plate`, `origin`, `destination`…) **e ids de corpo mal colocado** — `POST /api/trips/start` recebe `driver_id`, `vehicle_id` e `route_id` pela query string, que é precisamente a queixa de T10. Token inválido → **401** (era 500).
 
 
 ## 3. Frontend, medido pelo compilador
 
-`npx tsc --noEmit -p tsconfig.app.json` → **0 erros**. Estavam 53 distribuídos por 9 ficheiros; `npm run build` produz `dist/` (1965 módulos, 467 kB de JS, 27 kB de CSS). Fechado em `7308bae` na branche `tarefa/20-build-green`, com −395/+246 linhas — limpar foi sobretudo tirar código que não fazia nada.
+`npx tsc --noEmit -p tsconfig.app.json` → **0 erros**. Estavam 53 distribuídos por 9 ficheiros; `npm run build` produz `dist/` (471 kB de JS, 28 kB de CSS). Fechado em `7308bae` na branche `tarefa/20-build-green`, com −395/+246 linhas — limpar foi sobretudo tirar código que não fazia nada.
 
 Do que parte os 53, e como:
 
@@ -58,22 +63,22 @@ Do que parte os 53, e como:
 Para lá da compilação — o que se aproveitou a tocar nisto e o que continua:
 
 - **Reparado neste commit:** o `AdminDashboard` tratava a resposta de `admin/users` — que é `{ users: [...] }` — como se fosse o array. A tabela dizia sempre «nenhum usuário», com utilizadores a existir. Agora faz *unwrap*. Eram dois os sítios onde se criava um utilizador a partir do painel, e ambos apontavam para `/api/admin/create-passenger` e `/api/admin/create-driver`, **que não existem no backend**: passaram a usar os endpoints reais de registo (`auth/passenger/register`, `auth/driver/register`) e a invalidar as queries de `admin:users` e `admin:stats`.
-- **Prefixo duplo.** `lib/api.ts:4` já traz `baseURL: "/api"`; `DriverPage.tsx:40,52,63` escrevem `/api/trips/...`. Os dois somados dão `/api/api/trips/...` → 404. Confirmação ao vivo, no log do `uvicorn` de hoje: centenas de 404 em pedidos a `…/history`, vindos de uma sessão do browser que ainda estava aberta. Continua por fazer (T21).
+- ~~**Prefixo duplo.**~~ `lib/api.ts:4` já traz `baseURL: "/api"`; `DriverPage.tsx` escrevia `/api/trips/...` e os dois somados davam `/api/api/trips/...` → 404. **Corrigido** em `7e2a2dd`: os quatro pedidos da página de motorista passaram a `trips/active`, `trips/history`, `trips/start`, `trips/{id}/finish`. Confirmação ao vivo da causa: o log do `uvicorn` de 18/12 tinha centenas de 404 a `…/history`. O ecrã ainda não mostra a viagem ativa, por outro motivo — ver os dois espaços de ids em §2 (T43).
 - **Sem `strict`.** `tsconfig.app.json` não declara `"strict": true`, logo não há `strictNullChecks`. Os 53 erros apareceram *apesar* da configuração frouxa. Ligar `strict` antes de limpar o resto multiplicaria o trabalho — deixar para depois da entrega, e dizer isto ao cliente como dívida, não como detalhe (T31).
 - **Duas implementações de favoritos** a divergir: `store/auth.ts:44-82` faz `POST /favorites` com corpo `{routeId}`, `services/favorites.ts:18` faz `POST /favorites/{id}` sem corpo. Só a segunda é consumida (T26, e depende de T05).
-- **`<Toaster>` nunca é renderizado.** Os `toast()` de `AppShell.tsx:57` disparam para parte nenhuma: o utilizador não vê retorno (T24).
-- **Duas ligações do cabeçalho sem rota.** `AppShell.tsx:97,100` apontam para `/admin/user/create-passenger` e `/admin/user/create-driver`; não há `<Route>` para nenhuma, e o catch-all `:142` manda o utilizador para `/` — parece que a app rebentou (T25).
+- ~~**`<Toaster>` nunca é renderizado.**~~ **Corrigido** em `8234af3`, e a causa não era a falta do componente: `useToast` guardava a fila em `useState` dentro de cada componente, pelo que cada `toast()` escrevia numa fila que ninguém lia. Passou a um módulo com `useSyncExternalStore` (`hooks/use-toast.ts`) e há um `components/ui/toaster.tsx` montado uma única vez no `AppShell`. Sem dependências novas.
+- ~~**Duas ligações do cabeçalho sem rota.**~~ **Corrigido** em `8234af3`: `AppShell.tsx` apontava para `/admin/user/create-passenger` e `/admin/user/create-driver`, que não têm `<Route>` nenhuma nem endpoint correspondente no backend — o catch-all devolvia o utilizador a `/`, que parece uma app partida. As ligações saíram (criar contas já se faz no `UserManagementSidebar`) e abriu-se a que faltava: `/admin/user/:userId` → `AdminUserDetail.tsx`, com os dados da própria query `admin:users`. Aproveitou-se para medir o painel inteiro, e a tabela mentia de três maneiras: tratava `{users:[…]}` como array (dizia «nenhum usuário» com contas a existir), lia um `driver` aninhado que a API nunca devolve, e o `map(user => …)` tapava o utilizador autenticado — **«Ver Detalhes» apontava sempre para o próprio admin**. Os três em `8234af3`.
 - **`LoginPage`/`RegisterPage` inventam o utilizador.** Depois do login gravam `id: 1, email: "", phone: ""` e vão buscar o resto a `fetch("/api/auth/me")` fora do interceptor, com `catch` que engole tudo. Funciona porque o papel vem da resposta; o resto fica a zero até o `/me` responder.
-- **Lint:** `npm run lint` dá **8 erros**, todos anteriores a hoje e nenhum travador — o `npm run build` não corre ESLint. Estão decompostos em GIT.md §1: 2 do shadcn, 3 `any` em `catch`, 2 schemas zod mortos, 1 `catch (e)` em `App.tsx`. Os de `App.tsx` morrem com T30, o resto é T29.
-- **Token em `localStorage`** (`lib/api.ts:11`, `store/auth.ts` com `persist`) — acessível a XSS. Nota para a secção de segurança, não para hoje.
+- **Lint:** `npm run lint` dá **8 erros**, todos anteriores a 18/12 e nenhum travador — o `npm run build` não corre ESLint. Estão decompostos em GIT.md §1: 2 do shadcn, 3 `any` em `catch`, 2 schemas zod mortos, 1 `catch (e)` em `App.tsx`. Os de `App.tsx` morrem com T30, o resto é T29.
+- **Token em `localStorage`** (`lib/api.ts:11`, `store/auth.ts` com `persist`) — acessível a XSS. Nota para a secção de segurança, não para esta fase.
 
 
 ## 4. A promessa central não está construída
 
-Não há um só centímetro de GPS no produto. Prova em três pontos:
+Não há um só centímetro de GPS **a entrar** no produto. Prova em três pontos:
 
-1. **Escrita:** `api/trips.py` é o único sítio que cria `Location`, e fá-lo com `latitude=0.0, longitude=0.0` no instante do arranque (`trips.py:75-80`, depois do import de `7e58fa3` estas linhas deixaram de rebentar — passaram a escrever zeros). Nunca mais escreve.
-2. **Contrato:** não existe endpoint para receber posição — dos 23 declarados no §2 não há nenhum `POST` de localização. O `GET /api/trips/eta/{trip_id}` existe, mas calcula sobre coordenadas que nunca mudam (e só com paragem e posição na base, o que exige T13).
+1. **Escrita:** em runtime, `api/trips.py` é o único sítio que cria `Location`, e fá-lo com `latitude=0.0, longitude=0.0` no instante do arranque (`trips.py:75-80`, depois do import de `7e58fa3` estas linhas deixaram de rebentar — passaram a escrever zeros). Nunca mais escreve. A partir de 19/12 há uma segunda origem de posições, o `scripts/seed_luanda.py`, mas é estática e de demonstração: ver o fim deste §.
+2. **Contrato:** não existe endpoint para receber posição — dos 23 declarados no §2 não há nenhum `POST` de localização. O `GET /api/trips/eta/{trip_id}` existe, e com a semente dentro tem paragens e coordenadas com que calcular; continua a calcular sobre posições que nunca mudam, e ainda não foi provado por HTTP.
 3. **Tempo real:** não há WebSocket nem SSE no backend. O `hooks/use-socket.ts` do frontend liga a um servidor que não existe — foi reescrito e hoje liga de verdade, mas para lado nenhum; `MapaPage.tsx` é um placeholder de 7 linhas, com `leaflet` instalado e nunca usado.
 
 **Custo honesto de cada caminho:**
@@ -85,6 +90,12 @@ Não há um só centímetro de GPS no produto. Prova em três pontos:
 
 A escolha tomada foi simular e declarar a simulação. Ver §7.
 
+### O que a semente mudou, e o que não mudou
+
+`backend/scripts/seed_luanda.py` (`415e1be`, T13) carrega **6 rotas, 29 paragens, 15 veículos, 4 motoristas e 4 viagens** — uma ativa — e é re-executável: a terceira corrida não criou nada. Feito assim e não em migração porque os nomes das paragens vêm da memória de quem escreveu o script, não de levantamento de campo; quando o cliente trouxer o levantamento, corrige-se o dicionário no topo do ficheiro e corre-se outra vez.
+
+A semente não mexe no problema deste §. As 4 viagens têm coordenadas de partida e de chegada, e cada uma tem uma linha `Location` por paragem do percurso — escritas pelo script, uma vez, não pelo veículo. **Nada escreve uma posição nova enquanto a viagem decorre**, e é isso que faz o mapa: os pontos da semente desenham a rota, não o wawa em movimento. É por isso que o mapa continua cortado (T06+T22) com ou sem dados na base.
+
 ## 5. Segurança, o que pesa e o que fica
 
 Pesa para a apresentação (e é barato):
@@ -92,45 +103,50 @@ Pesa para a apresentação (e é barato):
 - `core/config.py:9` — `SECRET_KEY: str = "CHANGE_ME_IN_PRODUCTION"`, e `get_settings` está decorado com `@lru_cache` (`config.py:17`), portanto a chave congela. **Não existe `.env`.** Com a chave pública no código, qualquer pessoa forja um token de admin.
 - `api/create_admin.py:14` — password `admin123` escrita no script.
 
-Fechado hoje, e sai da lista de dívida:
+A semente de demonstração (`415e1be`) foi escrita a pensar nisto e não acrescenta nada à lista: **sem `SEED_PASSWORD` no ambiente não cria contas**, diz que ficaram por criar, e nunca imprime uma palavra-passe. Corre-se com uma palavra-passe tua e o `seed_accounts` re-escreve o `password_hash` dos telefones que cria — é o desenho, para que as contas de demo nunca pertencem a quem escreveu o script.
+
+Fechado a 18/12, e sai da lista de dívida:
 
 - ~~Token como query param.~~ `a1bb79b` passou o `require_roles` para `Depends(bearer_scheme)`; a autenticação lê-se agora do cabeçalho `Authorization`.
 
 Fica para o sprint seguinte, declarado como dívida:
 
-- **Sem verificação de posse:** `trips.py:87-94` termina o `trip_id` que lhe derem, seja de quem for; `trips.py:120-127` e `:137-141` aceitam `driver_id` arbitrário, pelo que um motorista lê o histórico de outro.
+- **Sem verificação de posse:** `trips.py:89-95` termina o `trip_id` que lhe derem, seja de quem for — o `require_roles("driver")` prova que és motorista, não que a viagem é tua; `trips.py:122` e `trips.py:139` aceitam `driver_id` arbitrário na query, pelo que um motorista lê o histórico de outro (T09, T43).
 - `main.py:31` com CORS fechado a `localhost:5173` e `allow_credentials` — vai partir no primeiro URL de demonstração fora desta máquina.
 - Sem refresh nem revogação de tokens; sem rate limiting em `/api/auth/login`.
 - **Duas implementações de autenticação** (§2): `deps.py:33` recusa contas suspensas, `security.py` não — um utilizador suspenso continua a passar em `routes.py`, `trips.py` e `vehicles.py` (T04).
 
 ## 6. Git e higiene
 
-- **O trabalho está no GitHub.** Em ambos os repositórios `main` == `origin/main` (frontend `7e25bd8`, backend `d5b24be`) — o *fast-forward* de `main` foi feito e empurrado, portanto o que havia por commitar e por enviar já não depende deste computador. Medido com `git status -sb` e `git branch -a`, não lembrado.
-- **O trabalho de hoje vive em ramos de tarefa, ainda só locais:** frontend `tarefa/20-build-green` → `7308bae` (T20); backend `tarefa/01-auth-imports` → `9386cc8` + `a1bb79b` + `7e58fa3` (T01, T03). Nenhum dos dois foi empurrado nem tem PR — ver GIT.md §2.
-- Ramos existentes nos dois repositórios: `main`, `fase-1`, `fase-2/3/4` + o ramo de tarefa acima. O frontend tem mais `origin/login-page`, que não tem equivalente local.
+- **Os dois PR de 18/12 estão fundidos.** `main` == `origin/main` nos dois repositórios — frontend `45e0276` (PR #2, T20), backend `7bda381` (PR #1, T01+T03). Verificado que contêm mesmo o trabalho: `git merge-base --is-ancestor` responde *sim* a `21eda51` no frontend e a `7e58fa3` no backend, e o conteúdo corrigido está no `main` fundido (`bearer_scheme` em `security.py:15`, `Depends(bearer_scheme)` em `:44`). O `compileall` do backend fundido dá 0.
+- **O trabalho de 19/12 vive em `tarefa/13-seed-luanda`, nos dois repositórios, com o mesmo nome** — é a convenção de GIT.md §2 para o que atravessa a fronteira. Frontend: `7e2a2dd` (T21) + `8234af3` (T24, T25, painel de admin). Backend: `415e1be` (T13). Nada disto estava empurrado à hora desta medição.
+- Ramos ainda vivos depois das fusões: `main`, `fase-1`, `fase-2/3/4`, `tarefa/20-build-green`, `tarefa/01-auth-imports` (+ `origin/login-page` só no frontend). Os dois ramos de tarefa fundidos não se apagam sem medir primeiro — GIT.md §4.
 - Commits anteriores: `"Add files via upload"`, `"1 — Fundação 2 — Autenticação 3 — Veículos + Rotas 4 — Viagens + GPS"`. Não contam o que mudou.
 - Os dois README são templates. `backend/README.md` descreve Node/Express e `localhost:3000` num projeto FastAPI; o do frontend é o boilerplate do Vite, ainda com secções de configuração de ESLint que não correspondem a este `eslint.config.js`.
 - `requirements.txt:6-9` sem versões fixadas; `python-multipart` listado e não usado.
 - Falta em ambos: testes, CI, Dockerfile, `.env.example`, migrações (Alembic), registo de erros estruturado.
 - Remotos configurados e a existir: `github.com/Alexandre-Andre-301/Meu-Wawa-app` e `…/Meu-Wawa-app-backend`. **Não há CI em nenhum dos dois**, e o `gh` não está instalado nesta máquina — as tarefas vivem em `docs/TAREFAS.md` até passarem a issues.
 
-## 7. Estado do plano à porta da demo
+## 7. Estado do plano, reescrito a 19/12
 
-A apresentação é **hoje, sexta 18/12**, e o âmbito escolhido foi **passageiro + admin**. O ecrã de motorista fica fora da sala: compila desde `7308bae`, mas as chamadas dele levam o prefixo duplo (`/api/api/trips/...`, T21) e rebentariam à frente do cliente. A lista completa, com dependências e etiquetas, está em [TAREFAS.md](TAREFAS.md).
+A apresentação estava marcada para **sexta 18/12** com o âmbito **passageiro + admin**. O ecrã de motorista ficou fora da lista de coisas a mostrar, e continua fora por um motivo melhor do que o de 18/12: o prefixo duplo já está corrigido (`7e2a2dd`), mas o painel não encontra a viagem do próprio motorista porque manda `users.id` onde a API lê `drivers.id` — T43, medido em §2. A lista completa, com dependências e etiquetas, está em [TAREFAS.md](TAREFAS.md).
 
-| # | Tarefa | Estado hoje de manhã | Sem isto |
+| # | Tarefa | Estado a 19/12 | Sem isto |
 |---|---|---|---|
-| 1 | Limpar os erros de TypeScript (T20) | **Feita** — `7308bae`, 0 erros, bundle a sair | Não havia build, logo não havia demo. |
-| 2 | Imports da autenticação (T01, T03) | **Feita** — `9386cc8`, `a1bb79b`, `7e58fa3` | A API dava 500 e o token ia na URL. |
-| 3 | **Seed de Luanda (T13)** | **Por fazer — é isto que resta de mais barato** | A app compila e responde, mas todas as listas vêm `[]`. Um painel com zeros não se apresenta. |
-| 4 | Desarmar a navegação (T21, T24, T25) | Por fazer, ~0,3 d | O cliente clica «Criar Passageiro» e volta para a página inicial; os toasts não se vêem. |
+| 1 | Limpar os erros de TypeScript (T20) | **Feita e fundida** — `7308bae`, 0 erros, bundle a sair | Não havia build, logo não havia demo. |
+| 2 | Imports da autenticação (T01, T03) | **Feita e fundida** — `9386cc8`, `a1bb79b`, `7e58fa3` | A API dava 500 e o token ia na URL. |
+| 3 | **Semente de Luanda (T13)** | **Feita** — `415e1be`, 6 rotas / 29 paragens / 15 veículos / 4 motoristas / 4 viagens, provada por HTTP | Um painel com zeros não se apresenta. |
+| 4 | Desarmar a navegação (T21, T24, T25) | **Feita** — `7e2a2dd`, `8234af3` | O cliente clicava «Criar Passageiro» e voltava à página inicial; os toasts não se viam. |
 | 5 | `include_router` de favoritos (T05) | Por fazer, 0,1 d | `/api/favorites` é 404 e a secção de favoritos do `HomePage` fica em erro. |
-| 6 | Mapa com posições simuladas (T06 + T22) | **Cortado** — são 1,5 d e não cabem hoje | Não há demo do produto; há demo de contas e painel. Diz-se ao cliente, com o custo honesto do §4. |
+| 6 | Mapa com posições simuladas (T06 + T22) | **Cortado** — são 1,5 d | Não há demo do movimento; há demo de contas, rotas e painel. Diz-se ao cliente, com o custo honesto do §4. |
 | 7 | `SECRET_KEY` do ambiente (T02) | Por fazer, 0,25 d | Um cliente técnico pergunta, e a resposta é má. |
+| 8 | Espaços de id das viagens (T43) e serializador de viagem (T44) | **Descobertas novas de 19/12**, por fazer | O ecrã de motorista mostra «nenhuma viagem» e «Sem rota» com dados na base. É o próximo defeito visível assim que o painel for mostrado a alguém. |
 
-**Se só houver tempo para uma coisa, é o ponto 3.** Uma demo com seis rotas, paragens e motoristas seedados conta uma história; com a base vazia, conta que está em construção.
+**O ponto 3 já não é a recomendação — passou a estar feito, e apareceram dois herdeiros.** Se houver tempo antes de mostrar o painel do motorista a seja quem for, é o ponto 8: meia hora entre `DriverPage` e `trips.py`, e é a diferença entre um ecrã que mente e um ecrã que funciona.
 
-Fora de alcance por decisão e não por esquecimento: WebSocket, ingest GPS real, aprovação de motoristas, migrações, testes automatizados, `strict` no TypeScript, deploy público. O token em header Bearer, que era desta lista, foi feito hoje.
+Fora de alcance por decisão e não por esquecimento: WebSocket, ingest GPS real, aprovação de motoristas, migrações, testes automatizados, `strict` no TypeScript, deploy público. O token em header Bearer, que era desta lista, foi feito a 18/12.
+
+**Recomendação que vale mais do que qualquer um dos pontos acima:** ensaiar e gravar a demo em vídeo antes de entrar na sala. Se algo falhar ao vivo, um gravado bate um em directo partido, e não há cliente que repare se o plano é honesto.
 
 **Recomendação que vale mais do que qualquer um dos pontos acima:** ensaiar e gravar a demo em vídeo antes de entrar na sala. Se algo falhar ao vivo, um gravado bate um em directo partido, e não há cliente que repare se o plano é honesto.
 
@@ -147,15 +163,25 @@ npm run build
 # Backend — quantos endpoints existem e quantos estao montados
 cd "C:\Users\alexa\OneDrive\Documents\Meu-Wawa-app-backend\backend"
 (Select-String -Path app\api\*.py -Pattern '^@router\.(get|post|put|patch|delete)').Count   # 23 declarados
+
+# Semente de demonstracao. Idempotente: a segunda execucao nao cria nada.
+# Sem SEED_PASSWORD carrega rotas, paragens e veiculos e recusa-se a criar contas.
+$env:SEED_PASSWORD = "<a tua>"
+.venv\Scripts\python.exe scripts\seed_luanda.py          # 6 rotas / 29 paragens / 15 veiculos / 4 motoristas / 4 viagens
+# .venv\Scripts\python.exe scripts\seed_luanda.py --reset   # apaga O QUE O PROPRIO SCRIPT criou (rotas da lista, placas LD-, telefones seedados) e recria
+
 .venv\Scripts\python.exe -m uvicorn app.main:app --port 8899 --host 127.0.0.1
 # noutro terminal (o login e com "identifier", nao "email"):
 $tok = (Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8899/api/auth/login -ContentType "application/json" -Body '{"identifier":"admin@meuwawa.com","password":"admin123"}').access_token
 $h = @{Authorization = "Bearer $tok"}
 function Probe($p) { try { $r = Invoke-WebRequest "http://127.0.0.1:8899$p" -Headers $h -UseBasicParsing; "$($r.StatusCode)  $p" } catch { "$($_.Exception.Response.StatusCode.value__)  $p" } }
-Probe /api/vehicles        # 200  (antes: 422 sem param, 500 com ?credentials=)
-Probe /api/routes          # 200
-Probe /api/admin/users     # 200
-Probe /api/trips/active    # 422  — pede driver_id como query param (T10)
+Probe /api/vehicles        # 200, 15 veiculos   (antes: 422 sem param, 500 com ?credentials=)
+Probe /api/routes          # 200, 6 rotas
+Probe /api/routes/1        # 200, {route, stops} com 5 paragens
+Probe /api/admin/users     # 200, {users, total}
+Probe /api/trips/active?driver_id=2   # 200 {active: true}  — drivers.id
+Probe /api/trips/active?driver_id=4   # 200 {active: false} — users.id do MESMO motorista (T43)
+Probe /api/trips/history?driver_id=2  # 200, 2 viagens sem route nem vehicle (T44)
 Probe /api/favorites       # 404  — o router nunca e montado (T05)
 Probe /api/vehicles        # sem header: 401. Token lixo: 401 (antes era 500)
 # Operacoes montadas, do esquema do proprio servidor:
