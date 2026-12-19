@@ -16,7 +16,7 @@ Medido a 19 de Dezembro de 2026 nos dois repositórios, com a API a correr e a s
 | **Semente de demonstração** | `scripts/seed_luanda.py`: 6 rotas, 29 paragens, 15 veículos, 4 motoristas, 4 viagens (uma ativa), re-executável | `415e1be`; 3ª execução não cria nada; login do motorista seedado → JWT; `/api/trips/history?driver_id=2` → 200 com 2 viagens |
 | **Modelo de dados** | 9 tabelas com relações: `users`, `drivers`, `vehicles`, `routes`, `route_stops`, `trips`, `locations`, `favorite_routes`, `saved_places` | `app/models/`, e a base local `meu_wawa.db` |
 | **Contrato de posições** | `Location(trip_id, latitude, longitude, timestamp)` existe e é escrito no arranque da viagem | `models/trip.py:45-53`, `api/trips.py:75-80` |
-| **Compilação da interface** | 0 erros de TypeScript, bundle a sair em ~2 s | `npm run build` → 471 kB de JS, 28 kB de CSS (`8234af3`) |
+| **Compilação da interface** | 0 erros de TypeScript, bundle a sair em ~3 s | `npm run build` → 482 kB de JS, 33 kB de CSS (`2b728b1`) |
 | **Chassi da interface** | React Query v5 + Zustand com `persist` + axios com interceptor de 401 + proxy do Vite para `:8000` | `main.tsx`, `lib/api.ts:4-23`, `vite.config.ts:17` |
 | **Navegação protegida por role** | Guards a desviar admin para `/admin`, motorista para `/driver`, e a mandar não autenticados para `/login` | `AppShell.tsx:21-49` |
 | **Criação de contas a partir do painel** | O `UserManagementSidebar` usa os endpoints reais de registo e invalida as queries de utilizadores e stats | `7308bae` — antes apontava para dois `/api/admin/create-*` que não existem |
@@ -25,13 +25,13 @@ Medido a 19 de Dezembro de 2026 nos dois repositórios, com a API a correr e a s
 | **Kit de interface** | shadcn/ui: `button`, `card`, `input`, `badge`, `label`, `separator` + Tailwind v4 | `src/components/ui/` |
 | **Git** | Os dois PR de 18/12 fundidos; `main` == `origin/main` nos dois repositórios | `45e0276` (frontend), `7bda381` (backend); `merge-base --is-ancestor` confirma `21eda51` e `7e58fa3` |
 
-**O que esta tabela não diz:** que o movimento exista. Há rotas, paragens, veículos e viagens na base, mas nenhuma posição entra enquanto a viagem decorre — o mapa continua a faltar (§4 de `ESTADO.md`), e o ecrã do motorista não encontra a viagem do próprio motorista (T43).
+**O que esta tabela não diz:** que o movimento exista. Há rotas, paragens, veículos e viagens na base, o painel do motorista já encontra a viagem do próprio (T43, T44), mas nenhuma posição entra enquanto a viagem decorre — o mapa continua a faltar (§4 de `ESTADO.md`).
 
 ## 2. O que falta, por área
 
 - **API:** 23 endpoints declarados, 20 montados — os três de favoritos nunca são ligados (`main.py`, T05). Sem esquemas de pedido (os ids de `trips/start` vão na *query string*), sem posse de viagem, sem `SECRET_KEY` do ambiente, sem migrações, sem testes, sem lint instalado. A conta de pendentes do painel está hardcoded a zero (`admin.py:50`, T11).
-- **Interface:** compila desde 18/12. `/mapa` é 7 linhas de placeholder e `/rotas` não consome paragens — o endpoint existe e responde (`GET /api/routes/1` → `{route, stops}`, medido), mas o frontend não o usa (T23); duas implementações de favoritos a divergir (T26); URL da API não configurável (T27).
-- **Fronteira entre os dois:** dois espaços de id a conviver sem tradução — o token traz `users.id`, as viagens-indexam-se por `drivers.id` (T43) — e as viagens vêm sem relações, por isso «Sem rota» e «Sem veículo» não são estado, são falta de serializador (T44).
+- **Interface:** compila desde 18/12 e já tem a identidade do produto nas cinco páginas de demo (`2b728b1`); `/mapa` é 7 linhas de placeholder; duas implementações de favoritos a divergir (T26); URL da API não configurável (T27). O painel de admin ainda assenta no `Card` antigo, não no `.wawa-card`.
+- **Fronteira entre os dois:** os dois espaços de id passaram a ter tradução — `resolve_driver` deriva a ficha de motorista do token e só um admin pede o de outro (T43, `45d7844`) — e as viagens vêm com `route` e `vehicle` embutidos (T44). O que continua na fronteira é a posse: `POST /trips/{id}/finish` termina o id que lhe derem (T09).
 - **O produto (o que o cliente comprou):** não há GPS a entrar nem a sair. Rotas, paragens, veículos, motoristas e viagens já existem na base desde `415e1be` — mas são dados de demonstração, com nomes de paragem aproximados à espera do levantamento de campo. Ver `VISAO.md` §1 e `ESTADO.md` §4.
 
 ## 3. Tarefas
@@ -68,7 +68,7 @@ Medido a 19 de Dezembro de 2026 nos dois repositórios, com a API a correr e a s
 | T20 | `fix(ui): clear the 53 TypeScript errors blocking the build` | defeito | interface | 0,5 d | — | **D** | **feita** `7308bae` — 0 erros, bundle a sair |
 | T21 | `fix(ui): stop doubling the api prefix in trip and admin calls` | defeito | interface | 0,1 d | T20 | **D** | **feita** `7e2a2dd` — os quatro pedidos de `DriverPage` perderam o `/api` explícito |
 | T22 | `feat(mapa): render the vehicle map with polled positions` | funcionalidade | mapa | 1 d | T20, T06 | **D** | cortada da demo de 18/12 |
-| T23 | `feat(rotas): list real routes with stops on the routes page` | funcionalidade | rotas | 0,5 d | T20 | **D** | aberta, **desbloqueada**: há 6 rotas na base e `GET /api/routes/1` → `{route, stops}` com 5 paragens (medido a 19/12) — o `RoutesPage` não consome nenhuma das duas |
+| T23 | `feat(rotas): list real routes with stops on the routes page` | funcionalidade | rotas | 0,5 d | T20 | **D** | **feita** `2b728b1` — 6 rotas listadas, filtro de origem/destino no cliente (o endpoint não aceita filtros) com normalização sem acentos, e «Ver paragens» a ler `GET /api/routes/{id}` |
 | T24 | `fix(ui): mount the toaster so feedback is visible` | defeito | interface | 0,1 d | T20 | **D** | **feita** `8234af3` — a causa era `useToast` com fila em `useState` por componente; passou a store global + `<Toaster>` no `AppShell` |
 | T25 | `fix(ui): remove the nav links that have no route` | defeito | interface | 0,1 d | — | **D** | **feita** `8234af3` — as duas ligações `/admin/user/create-*` saíram, e abriu-se a rota que faltava: `/admin/user/:userId` → `AdminUserDetail` |
 | T26 | `refactor(favoritos): keep a single favorites client` | manutenção | favoritos | 0,25 d | T05 | | aberta |
@@ -85,13 +85,15 @@ Medido a 19 de Dezembro de 2026 nos dois repositórios, com a API a correr e a s
 | T40 | `docs: replace both template readmes with the real stack` | documentação | docs | 0,25 d | T20 | |
 | T41 | `docs: write the data model and the decisions record` | documentação | docs | 0,5 d | — | |
 | T42 | `build: add a dockerfile and a deployment target for the demo` | manutenção | infra-estrutura | 1 d | T17, T27 | |
-| T43 | `fix(viagens): translate the authenticated user into its driver row` | defeito | viagens e gps | 0,25 d | T13 | |
-| T44 | `fix(api): return trip relations instead of bare ids` | defeito | viagens e gps | 0,25 d | T13 | |
+| T43 | `fix(viagens): translate the authenticated user into its driver row` | defeito | viagens e gps | 0,25 d | T13 | **feita** — backend `45d7844`, frontend `fc4995e` |
+| T44 | `fix(api): return trip relations instead of bare ids` | defeito | viagens e gps | 0,25 d | T13 | **feita** — backend `45d7844` |
+| T45 | `style(ui): dress the demo in the measured wawa identity` | demo | interface | 0,5 d | T13 | **feita** — frontend `2b728b1`, com T23 dentro |
 
-As duas nasceram da semente, a 19/12, e são as primeiras a rebentar quando alguém abrir o ecrã do motorista com dados na base:
+As duas primeiras nasceram da semente, a 19/12, e rebentavam assim que alguém abrisse o ecrã do motorista com dados na base. Estão fechadas no ramo `tarefa/43-44-viagem-do-motorista`, ainda sem PR fundido:
 
-- **T43** — o token traz `users.id`; `GET /trips/active` e `/trips/history` filtram por `drivers.id`. Medido com `923100001`: `sub` = 4, ficha de motorista = 2, `?driver_id=2` devolve a viagem ativa e `?driver_id=4` devolve «Nenhuma viagem ativa». O `DriverPage` manda `user?.id`, por isso mostra sempre vazio. A tradução tem de viver no backend (derivar o motorista do token), não noutro pedido do frontend.
-- **T44** — `history` e `active` devolvem o `Trip` serializado cru: `route_id`, `vehicle_id`, zero `route`, zero `vehicle`. As interfaces de `DriverPage` esperam `trip.route.name` e `trip.vehicle.plate`, pelo que as colunas ficam «Sem rota»/«Sem veículo» e o cartão de viagem ativa escreve «destino». É um serializador, não uma query nova.
+- **T43** — o token traz `users.id`; as viagens indexam-se por `drivers.id`. Medido com `923100001`: `sub` = 4, ficha de motorista = 2. `resolve_driver(db, current, driver_id)` em `api/trips.py` deriva a ficha do token para motorista, e só um admin pode pedir outro `driver_id`. O `DriverPage` deixou de mandar id nenhum. Provado ao vivo em 19/12: `GET /api/trips/active` sem parâmetros devolve `driver_id: 2` com a viagem; um motorista a pedir `?driver_id=1` continua a receber a sua.
+- **T44** — `serialize_trip` passou a embutir `route` (`id`, `name`, `origin`, `destination`) e `vehicle` (`id`, `plate`, `model`, `capacity`) em `active`, `history` e `start`. Provado ao vivo: as 2 viagens do histórico vêm com a chave `route` preenchida; antes eram zero ocorrências de `"route"` no JSON.
+- **T45** — a identidade saiu dos PNGs que fixeste, medidos por histograma (papel `#f9f9f9`, amarelo `#ffd100`, vermelho `#bb0027`, tinta `#1a1c1c`, bordas `#000`), e virou tokens + `.wawa-card`/`.wawa-band`/`.wawa-title`/`.wawa-select`. Chassi mobile (cabecalho fixo, `max-w-md`, 3 tabs em baixo), rotas com paragens (T23), registo em dois passos. O que **não** foi exercitado: cliques e submissões — o browser desta máquina não deu viewport real sem o painel aberto.
 
 ## 4. Pendências que não são código
 
@@ -107,13 +109,13 @@ Não entram no quadro porque não se fecham em commits — GIT.md §3.
 
 A apresentação de sexta 18/12 tinha o âmbito **passageiro + admin**. O plano de 4,15 dias já não servia e foi substituído por horas; destas, as de conteúdo fecharam.
 
-Está feito e fundido: **T01, T03** (backend `9386cc8`, `a1bb79b`, `7e58fa3`) e **T20** (frontend `7308bae`). Está feito e à espera de PR: **T13** (backend `415e1be`), **T21** (`7e2a2dd`), **T24** e **T25** (`8234af3`). Havia 53 erros e 3 routers mortos e uma base vazia; há 0 erros, uma API que responde com Bearer e seis rotas de Luanda com paragens.
+Está feito e fundido: **T01, T03** (backend `9386cc8`, `a1bb79b`, `7e58fa3`) e **T20** (frontend `7308bae`). Está feito e à espera de PR: **T13** (backend `415e1be`), **T21** (`7e2a2dd`), **T24** e **T25** (`8234af3`), **T43**, **T44** (backend `45d7844`, frontend `fc4995e`) e **T45** com T23 dentro (frontend `2b728b1`, ramo `test-demo` apontado para o mesmo ponto). Havia 53 erros e 3 routers mortos e uma base vazia; há 0 erros, uma API que responde com Bearer e seis rotas de Luanda com paragens.
 
 O que se segue, por ordem de valor:
 
-1. **T43 e T44 — o painel do motorista com dados dentro.** Meia hora cada um, e são defeitos novos que a semente acabou de expor: o ecrã diz «nenhuma viagem» quando há uma ativa, e escreve «Sem rota» numa viagem que tem rota. Enquanto isto viver assim, o ecrã de motorista não se mostra a ninguém.
+1. **Abrir os dois PR de 43/44/45 e fundir.** O ramo `tarefa/43-44-viagem-do-motorista` está nos dois repositórios, em cima de `tarefa/13-seed-luanda` (ainda por fundir): a base do PR tem de ser esse ramo até a semente entrar no `main`.
 2. **T05 — `include_router` dos favoritos.** Uma linha. Desbloqueia T26 e faz a secção de favoritos do `HomePage` deixar de dar 404.
-3. **T23 — página de rotas.** Já tem com que: 6 rotas listadas e `routes/{id}` com paragens. É o ecrã que falta ao cliente para reconhecer Luanda na app.
+3. **Exercitar o ramos da interface num browser a sério.** A identidade foi medida por `computed style`, mas nenhum clique correu: iniciar viagem, terminar, avançar do passo 1 para o 2 do registo, filtrar rotas. É o que falta para dizer «a demo está pronta».
 4. **T02 — `SECRET_KEY` do ambiente.** 0,25 d, e é a única coisa desta lista que um cliente técnico pergunta.
 5. **Nomes de paragem do levantamento de campo.** Não é código: é pedir ao operador a lista real e trocar o dicionário no topo de `scripts/seed_luanda.py`. Quanto mais tarde, mais gente tem a versão aproximada na memória.
 
