@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { useAuthStore } from "@/store/auth"
@@ -75,7 +75,7 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 p-5">
           <p className="text-sm text-muted-foreground">Aceda à sua conta</p>
           <div>
-            <label className="mb-1 block text-sm font-bold">Número de Telemóvel</label>
+            <label className="mb-1 block text-sm font-bold">Telemóvel ou email</label>
             <div className="flex gap-2">
               <span className="flex h-11 items-center border-2 border-wawa-ink bg-muted px-3 text-sm font-bold">
                 +244
@@ -111,9 +111,9 @@ export default function LoginPage() {
       </div>
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Ainda não tem conta?{" "}
-        <a href="/register" className="font-bold text-primary underline underline-offset-4">
-          Registe-se
-        </a>
+        <Link to="/register" className="font-bold text-wawa-red">
+          Criar conta
+        </Link>
       </p>
     </div>
   )

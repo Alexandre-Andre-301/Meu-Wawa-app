@@ -166,7 +166,7 @@ export function AppShell() {
             to="/register"
             className="block border-t-2 border-wawa-ink bg-wawa-red py-3 text-center text-[11px] font-bold uppercase tracking-wide text-white"
           >
-            Registar motorista
+            Criar conta
           </NavLink>
         )}
       </nav>
