@@ -4,26 +4,24 @@ import { useAuthStore } from "@/store/auth"
 import { listFavoriteRoutes } from "@/services/favorites"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { useToast } from "@/hooks/use-toast"
 
 export default function HomePage() {
   const navigate = useNavigate()
-  const { user, favoriteRoutes, toggleFavorite } = useAuthStore()
-  const { toast } = useToast()
+  const { user, favoriteRoutes, setFavoriteRoutes } = useAuthStore()
+  const [favoritesError, setFavoritesError] = useState(false)
 
   useEffect(() => {
+    if (user?.role !== "passenger") return
     ;(async () => {
-      if (user?.role === "passenger") {
-        try {
-          const { data } = await listFavoriteRoutes()
-          // Note: store would need setFavoriteRoutes action, kept simple for now
-          console.log("Seus favoritos:", data.favorites)
-        } catch (e) {
-          // ok
-        }
+      try {
+        const response = await listFavoriteRoutes()
+        setFavoriteRoutes(response.favorites)
+        setFavoritesError(false)
+      } catch {
+        setFavoritesError(true)
       }
     })()
-  }, [user])
+  }, [user, setFavoriteRoutes])
 
   const [searchOrigin, setSearchOrigin] = useState("")
   const [searchDestination, setSearchDestination] = useState("")
@@ -41,20 +39,33 @@ export default function HomePage() {
         Plataforma para modernizar o transporte coletivo informal de Luanda
       </p>
 
-      {/* Passenger section - favorite routes */}
+      {/* Secção do passageiro — rotas favoritas */}
       {user?.role === "passenger" && (
-        <div className="mb-6">
-          <h2 className="text-xl font-medium mb-3">Suas rotas favoritas</h2>
-          <p className="text-sm text-muted-foreground">
-            Gerencie suas rotas favoritas para acesso rápido
-          </p>
-          <Button
-            onClick={() => toggleFavorite(0, searchOrigin || "Rota")}
-            disabled={!searchOrigin || !searchDestination}
-            variant="outline"
-          >
-            Adicionar rota aos favoritos
-          </Button>
+        <div className="mb-6 w-full max-w-md text-left">
+          <h2 className="text-xl font-medium mb-3">As tuas rotas favoritas</h2>
+          {favoritesError && (
+            <p className="text-sm text-destructive">
+              Não foi possível ler os favoritos. Entra novamente para tentar outra vez.
+            </p>
+          )}
+          {!favoritesError && favoriteRoutes.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              Ainda não guardaste nenhuma rota.
+            </p>
+          )}
+          <ul className="space-y-2">
+            {favoriteRoutes.map((route) => (
+              <li
+                key={route.route_id}
+                className="rounded-xl border border-border bg-card p-3"
+              >
+                <p className="font-medium">{route.name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {route.origin} → {route.destination}
+                </p>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

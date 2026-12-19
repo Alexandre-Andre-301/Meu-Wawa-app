@@ -1,5 +1,4 @@
-import { useState, useEffect } from "react"
-import { useNavigate, useParams } from "react-router-dom"
+import { useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -7,14 +6,26 @@ import { useAuthStore } from "@/store/auth"
 import { api } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { useToast } from "@/hooks/use-toast"
 import { useQuery, useMutation } from "@tanstack/react-query"
 import { useSocket } from "@/hooks/use-socket"
 
+// Shape inferred from backend responses consumed by this page (FastAPI trips endpoints)
+interface TripSummary {
+  id: number
+  started_at: string | null
+  ended_at: string | null
+  status: string
+  route?: { name: string } | null
+  vehicle?: { plate: string } | null
+}
+
+interface ActiveTripResponse {
+  active: boolean
+  trip?: { id: number; route?: { name: string } | null } | null
+}
+
 export default function DriverPage() {
-  const navigate = useNavigate()
   const { user } = useAuthStore()
-  const { toast } = useToast()
 
   // Formulário: iniciar viagem com validação Zod
   const startTripSchema = z.object({
@@ -24,12 +35,7 @@ export default function DriverPage() {
 
   type StartTripFormValues = z.infer<typeof startTripSchema>
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset,
-  } = useForm<StartTripFormValues>({
+  const { handleSubmit } = useForm<StartTripFormValues>({
     resolver: zodResolver(startTripSchema),
   })
 
@@ -37,7 +43,7 @@ export default function DriverPage() {
   const { data: activeTrip, isLoading: activeLoading } = useQuery({
     queryKey: ["trips", "active", user?.id],
     queryFn: async () => {
-      const res = await api.get("/api/trips/active", {
+      const res = await api.get<ActiveTripResponse>("/api/trips/active", {
         params: { driver_id: user?.id },
       })
       return res.data
@@ -46,10 +52,10 @@ export default function DriverPage() {
   })
 
   // Query: trip history
-  const { data: history, isLoading: historyLoading } = useQuery({
+  const { data: history = [], isLoading: historyLoading } = useQuery({
     queryKey: ["trips", "history", user?.id],
     queryFn: async () => {
-      const res = await api.get("/api/trips/history", {
+      const res = await api.get<TripSummary[]>("/api/trips/history", {
         params: { driver_id: user?.id },
       })
       return res.data
@@ -59,7 +65,7 @@ export default function DriverPage() {
 
 // Mutation: start trip
 const { mutate: startTrip, isPending: startPending } = useMutation({
-    mutationFn: async ({ vehicle_id, route_id }) => {
+    mutationFn: async ({ vehicle_id, route_id }: StartTripFormValues) => {
       const res = await api.post("/api/trips/start", {
         driver_id: user?.id,
         vehicle_id,
@@ -77,33 +83,16 @@ const { mutate: startTrip, isPending: startPending } = useMutation({
     },
   })
 
-  // Socket for real-time location
-  const { socket, emit, on } = useSocket("/ws")
-  const [driverLocation, setDriverLocation] = useState({
-    latitude: 0,
-    longitude: 0,
-    timestamp: "",
-  })
+  // Socket for real-time driver room
+  const { socket, emit } = useSocket("/ws")
 
   useEffect(() => {
     if (!user?.role?.includes("driver")) return
 
-    on("location:update", (data: any) => {
-      setDriverLocation({
-        latitude: data.latitude,
-        longitude: data.longitude,
-        timestamp: data.timestamp,
-      })
-    })
-
     if (socket) {
       emit("join:driver", user?.id)
     }
-
-    return () => {
-      off("location:update")
-    }
-  }, [user, socket])
+  }, [user, socket, emit])
 
   return (
     <div className="container mx-auto px-4 py-10">
@@ -132,7 +121,7 @@ const { mutate: startTrip, isPending: startPending } = useMutation({
         {activeTrip?.active && (
           <div className="mt-3">
             <Button
-              onClick={() => finishTrip(activeTrip.trip.id)}
+              onClick={() => finishTrip(activeTrip.trip!.id)}
               disabled={finishPending}
             >
               {finishPending ? "Finalizando..." : "Terminar Viagem"}
@@ -144,7 +133,6 @@ const { mutate: startTrip, isPending: startPending } = useMutation({
           <form
             onSubmit={handleSubmit((data) => startTrip(data))}
             className="space-y-4"
-            disabled={startPending}
           >
             <div className="grid grid-cols-2 gap-4">
               <div>

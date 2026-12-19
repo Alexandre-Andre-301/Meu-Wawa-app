@@ -11,10 +11,12 @@ Não existe GitHub Actions em nenhum dos repositórios. **Tudo corre nesta máqu
 **Interface** — estes três já existem e correm hoje:
 
 ```bash
-npx tsc -b                 # compila; é o portão que hoje falha (53 erros)
-npm run lint               # ESLint
+npx tsc -b                 # 0 erros desde `7308bae` (eram 53)
+npm run lint               # 8 erros, todos anteriores a 18/12 — ver nota abaixo
 npm run build              # tsc -b + vite build — o único que prova que há bundle
 ```
+
+A decomposição dos 8, medida: 2 são a regra `react-refresh/only-export-components` em `components/ui/badge.tsx` e `button.tsx` — ficheiros do shadcn, que exportam tipos de propósito; 3 são `no-explicit-any` nos `catch` de `App.tsx:18`, `LoginPage.tsx:58` e `RegisterPage.tsx:62`; 2 são os schemas zod (`loginSchema`, `driverRegisterSchema`) declarados e só usados como tipo, porque os formulários validam pelas regras do `register()` e não pelo `zodResolver`; 1 é o `catch (e)` de `App.tsx:19` com `e` nunca usado. **Nenhum bloqueia o build**, e é o build que se apresenta. Ficam como dívida: os de `App.tsx` morrem com T30, o resto com T29.
 
 **API** — atenção: o `.venv` só tem `uvicorn` instalado. **Não há `ruff`, `pytest`, `mypy` nem `alembic`**, pelo que não se pode jurar por portões que não existem. Até à [T14](TAREFAS.md) e [T15](TAREFAS.md), o portão é:
 

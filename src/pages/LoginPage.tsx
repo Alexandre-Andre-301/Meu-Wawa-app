@@ -7,7 +7,6 @@ import { login } from "@/services/auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useToast } from "@/hooks/use-toast"
-import { cn } from "@/lib/utils"
 
 const loginSchema = z.object({
   identifier: z.string().min(1, "Identificador obrigatório"),
@@ -18,7 +17,7 @@ type LoginFormValues = z.infer<typeof loginSchema>
 
 export default function LoginPage() {
   const navigate = useNavigate()
-  const { user, setAuth, setUser, logout } = useAuthStore()
+  const { setAuth, setUser } = useAuthStore()
   const [isLoading, setIsLoading] = useState(false)
   const { toast } = useToast()
 
@@ -50,8 +49,8 @@ export default function LoginPage() {
           role: response.role as "passenger" | "driver" | "admin",
           status: me.status ?? "active",
         })
-      } catch (e) {
-        // ok
+      } catch {
+        // o token ja esta gravado; /auth/me e so para encher o perfil
       }
       if (response.role === "admin") navigate("/admin")
       else if (response.role === "driver") navigate("/driver")
