@@ -2,103 +2,149 @@ import { useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+
 import { useAuthStore } from "@/store/auth"
 import { api } from "@/lib/api"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { useQuery, useMutation } from "@tanstack/react-query"
 import { useSocket } from "@/hooks/use-socket"
+import { useToast } from "@/hooks/use-toast"
 
-// Shape inferred from backend responses consumed by this page (FastAPI trips endpoints)
+// Shape of /api/trips/{active,history} after serialize_trip (T44).
 interface TripSummary {
   id: number
+  status: string
   started_at: string | null
   ended_at: string | null
-  status: string
-  route?: { name: string } | null
-  vehicle?: { plate: string } | null
+  route?: { id: number; name: string; origin: string; destination: string } | null
+  vehicle?: { id: number; plate: string; model: string; capacity: number } | null
 }
 
 interface ActiveTripResponse {
   active: boolean
-  trip?: { id: number; route?: { name: string } | null } | null
+  message?: string
+  trip?: TripSummary | null
 }
+
+interface RouteOption {
+  id: number
+  name: string
+  origin: string
+  destination: string
+}
+
+interface VehicleOption {
+  id: number
+  plate: string
+  model: string
+  capacity: number
+  driver_id: number | null
+}
+
+const startTripSchema = z.object({
+  vehicle_id: z.number().int().positive("Escolhe um veículo"),
+  route_id: z.number().int().positive("Escolhe uma rota"),
+})
+
+type StartTripFormValues = z.infer<typeof startTripSchema>
 
 export default function DriverPage() {
   const { user } = useAuthStore()
+  const queryClient = useQueryClient()
+  const { toast } = useToast()
 
-  // Formulário: iniciar viagem com validação Zod
-  const startTripSchema = z.object({
-    vehicle_id: z.number().int().positive("ID do veículo inválido"),
-    route_id: z.number().int().positive("ID da rota inválida"),
-  })
-
-  type StartTripFormValues = z.infer<typeof startTripSchema>
-
-  const { handleSubmit } = useForm<StartTripFormValues>({
+  const { register, handleSubmit } = useForm<StartTripFormValues>({
     resolver: zodResolver(startTripSchema),
+    defaultValues: { vehicle_id: 0, route_id: 0 },
   })
 
-  // Query: active trip
+  // O backend traduz o token para a ficha de motorista: nenhum destes pedidos
+  // leva driver_id (T43).
   const { data: activeTrip, isLoading: activeLoading } = useQuery({
-    queryKey: ["trips", "active", user?.id],
-    queryFn: async () => {
-      const res = await api.get<ActiveTripResponse>("trips/active", {
-        params: { driver_id: user?.id },
-      })
-      return res.data
-    },
+    queryKey: ["trips", "active"],
+    queryFn: async () => (await api.get<ActiveTripResponse>("trips/active")).data,
     enabled: !!user?.role?.includes("driver"),
   })
 
-  // Query: trip history
   const { data: history = [], isLoading: historyLoading } = useQuery({
-    queryKey: ["trips", "history", user?.id],
-    queryFn: async () => {
-      const res = await api.get<TripSummary[]>("trips/history", {
-        params: { driver_id: user?.id },
-      })
-      return res.data
-    },
+    queryKey: ["trips", "history"],
+    queryFn: async () => (await api.get<TripSummary[]>("trips/history")).data,
     enabled: !!user?.role?.includes("driver"),
   })
 
-// Mutation: start trip
-const { mutate: startTrip, isPending: startPending } = useMutation({
-    mutationFn: async ({ vehicle_id, route_id }: StartTripFormValues) => {
-      const res = await api.post("trips/start", {
-        driver_id: user?.id,
-        vehicle_id,
-        route_id,
+  const { data: routes = [] } = useQuery({
+    queryKey: ["routes"],
+    queryFn: async () => (await api.get<RouteOption[]>("routes")).data,
+  })
+
+  const { data: vehicles = [] } = useQuery({
+    queryKey: ["vehicles"],
+    queryFn: async () => (await api.get<VehicleOption[]>("vehicles")).data,
+  })
+
+  // O motorista não tem como saber o seu drivers.id, mas as viagens dele
+  // entregam os veículos que já usa: esses somam-se aos livres.
+  const myVehicleIds = new Set(history.map((trip) => trip.vehicle?.id))
+  const startableVehicles = vehicles.filter(
+    (vehicle) => vehicle.driver_id === null || myVehicleIds.has(vehicle.id),
+  )
+
+  const invalidateTrips = () => {
+    queryClient.invalidateQueries({ queryKey: ["trips"] })
+    queryClient.invalidateQueries({ queryKey: ["admin:stats"] })
+  }
+
+  const { mutate: startTrip, isPending: startPending } = useMutation({
+    // vehicle_id e route_id vão na query string até existirem esquemas de
+    // pedido (T10); o body JSON seria ignorado pelo FastAPI.
+    mutationFn: async ({ vehicle_id, route_id }: StartTripFormValues) =>
+      (await api.post<TripSummary>("trips/start", null, {
+        params: { vehicle_id, route_id },
+      })).data,
+    onSuccess: (trip) => {
+      invalidateTrips()
+      toast({
+        title: "Viagem iniciada",
+        description: `${trip.route?.name ?? "Rota"} · ${trip.vehicle?.plate ?? "veículo"}`,
       })
-      return res.data
+    },
+    onError: () => {
+      toast({
+        title: "Não foi possível iniciar",
+        description: "Já existe uma viagem ativa ou o veículo está atribuído a outro motorista.",
+        variant: "destructive",
+      })
     },
   })
 
-  // Mutation: finish trip
   const { mutate: finishTrip, isPending: finishPending } = useMutation({
-    mutationFn: async (trip_id: number) => {
-      const res = await api.post(`trips/${trip_id}/finish`)
-      return res.data
+    mutationFn: async (trip_id: number) =>
+      (await api.post<TripSummary>(`trips/${trip_id}/finish`)).data,
+    onSuccess: () => {
+      invalidateTrips()
+      toast({ title: "Viagem terminada", description: "Ficou no teu histórico." })
+    },
+    onError: () => {
+      toast({
+        title: "Não foi possível terminar",
+        description: "A viagem já não está ativa.",
+        variant: "destructive",
+      })
     },
   })
 
-  // Socket for real-time driver room
   const { socket, emit } = useSocket("/ws")
 
   useEffect(() => {
     if (!user?.role?.includes("driver")) return
-
     if (socket) {
       emit("join:driver", user?.id)
     }
   }, [user, socket, emit])
 
   return (
-    <div className="container mx-auto px-4 py-10">
-      <h2 className="text-2xl font-semibold mb-6">
-        Dashboard de Motorista
-      </h2>
+    <div className="container mx-auto px-4 py-6 pb-24">
+      <h2 className="text-2xl font-semibold mb-6">Dashboard de Motorista</h2>
 
       {/* Active Trip Section */}
       <div className="bg-card p-6 rounded-xl mb-8 shadow-sm">
@@ -140,24 +186,34 @@ const { mutate: startTrip, isPending: startPending } = useMutation({
                   Veículo
                   <span className="text-red-500">*</span>
                 </label>
-                <Input
-                  type="number"
-                  name="vehicle_id"
-                  placeholder="ID do veículo"
-                  required
-                />
+                <select
+                  {...register("vehicle_id", { valueAsNumber: true })}
+                  className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+                >
+                  <option value={0}>Selecionar veículo</option>
+                  {startableVehicles.map((vehicle) => (
+                    <option key={vehicle.id} value={vehicle.id}>
+                      {vehicle.plate} · {vehicle.model} ({vehicle.capacity})
+                    </option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="block text-sm font-medium mb-2">
                   Rota
                   <span className="text-red-500">*</span>
                 </label>
-                <Input
-                  type="number"
-                  name="route_id"
-                  placeholder="ID da rota"
-                  required
-                />
+                <select
+                  {...register("route_id", { valueAsNumber: true })}
+                  className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+                >
+                  <option value={0}>Selecionar rota</option>
+                  {routes.map((route) => (
+                    <option key={route.id} value={route.id}>
+                      {route.name}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
             <Button type="submit" disabled={startPending}>
