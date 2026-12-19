@@ -10,7 +10,9 @@ import MapPage from "../pages/MapaPage.tsx"
 import LoginPage from "../pages/LoginPage.tsx"
 import RegisterPage from "../pages/RegisterPage.tsx"
 import AdminDashboard from "../pages/AdminDashboard.tsx"
+import AdminUserDetail from "../pages/AdminUserDetail.tsx"
 import DriverPage from "../pages/DriverPage.tsx"
+import { Toaster } from "@/components/ui/toaster"
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuthStore()
@@ -91,16 +93,6 @@ export function AppShell() {
                 <Button variant="ghost" size="sm" onClick={handleLogout}>
                   Sair
                 </Button>
-                {user.role === "admin" && (
-                  <>
-                    <Button asChild variant="ghost" size="sm">
-                      <NavLink to="/admin/user/create-passenger">Criar Passageiro</NavLink>
-                    </Button>
-                    <Button asChild variant="ghost" size="sm">
-                      <NavLink to="/admin/user/create-driver">Criar Motorista</NavLink>
-                    </Button>
-                  </>
-                )}
               </>
             ) : (
               <>
@@ -139,9 +131,19 @@ export function AppShell() {
               </AuthenticatedRoute>
             }
           />
+          <Route
+            path="/admin/user/:userId"
+            element={
+              <AuthenticatedRoute role="admin">
+                <AdminUserDetail />
+              </AuthenticatedRoute>
+            }
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+
+      <Toaster />
     </div>
   )
 }

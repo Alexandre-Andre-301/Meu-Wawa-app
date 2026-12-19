@@ -1,20 +1,13 @@
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
-import { useAuthStore } from "@/store/auth"
-import { api } from "@/lib/api"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+
+import { useAuthStore } from "@/store/auth"
 import { useSocket } from "@/hooks/use-socket"
 import UserManagementSidebar from "@/components/admin/UserManagementSidebar"
 import { Button } from "@/components/ui/button"
-
-interface AdminUser {
-  id: number
-  email: string | null
-  phone: string | null
-  role: string
-  status: string
-  driver?: { id: number; full_name: string } | null
-}
+import { getAdminStats, listAdminUsers } from "@/services/admin"
+import type { AdminUser } from "@/services/admin"
 
 export default function AdminDashboard() {
   const navigate = useNavigate()
@@ -22,29 +15,15 @@ export default function AdminDashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const queryClient = useQueryClient()
 
-  // Query users — a API devolve { users: [...] }, não um array
   const { data: users, isLoading: usersLoading, refetch } = useQuery<AdminUser[]>({
     queryKey: ["admin:users"],
-    queryFn: async () => {
-      const res = await api.get<{ users: AdminUser[] }>("admin/users")
-      return res.data.users
-    },
+    queryFn: async () => (await listAdminUsers()).users,
     enabled: user?.role === "admin",
   })
 
-  // Query stats
-  const { data: stats, isLoading: statsLoading } = useQuery<{
-    total_users: number
-    total_drivers: number
-    total_vehicles: number
-    total_trips?: number
-    active_trips?: number
-  }>({
+  const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["admin:stats"],
-    queryFn: async () => {
-      const res = await api.get("admin/stats")
-      return res.data
-    },
+    queryFn: getAdminStats,
     enabled: user?.role === "admin",
   })
 
@@ -90,31 +69,43 @@ export default function AdminDashboard() {
         {!statsLoading && stats && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
             <div className="bg-card p-4 rounded-xl">
-              <p className="text-muted-foreground text-sm">Total de Usuários</p>
+              <p className="text-muted-foreground text-sm">Total de utilizadores</p>
               <p className="text-2xl font-bold">{stats?.total_users || 0}</p>
             </div>
             <div className="bg-card p-4 rounded-xl">
-              <p className="text-muted-foreground text-sm">Motoristas Cadastrados</p>
+              <p className="text-muted-foreground text-sm">Motoristas registados</p>
               <p className="text-2xl font-bold">{stats?.total_drivers || 0}</p>
             </div>
             <div className="bg-card p-4 rounded-xl">
-              <p className="text-muted-foreground text-sm">Veículos Totais</p>
-              <p className="text-2xl font-bold">{stats?.total_vehicles || 0}</p>
+              <p className="text-muted-foreground text-sm">Veículos ao serviço</p>
+              <p className="text-2xl font-bold">
+                {stats?.active_vehicles || 0}
+                <span className="text-base font-normal text-muted-foreground">
+                  {" "}
+                  de {stats?.total_vehicles || 0}
+                </span>
+              </p>
             </div>
             <div className="bg-card p-4 rounded-xl">
-              <p className="text-muted-foreground text-sm">Viagens Totais</p>
-              <p className="text-2xl font-bold">{stats?.total_trips || 0}</p>
+              <p className="text-muted-foreground text-sm">Viagens ativas</p>
+              <p className="text-2xl font-bold">
+                {stats?.active_trips || 0}
+                <span className="text-base font-normal text-muted-foreground">
+                  {" "}
+                  de {stats?.total_trips || 0}
+                </span>
+              </p>
             </div>
           </div>
         )}
 
         {/* Usuários Cadastrados */}
         <div className="bg-card p-6 rounded-xl mb-8">
-          <h3 className="text-xl font-semibold mb-4">Usuários Cadastrados</h3>
-          {usersLoading && <p>Carregando usuários...</p>}
+          <h3 className="text-xl font-semibold mb-4">Utilizadores registados</h3>
+          {usersLoading && <p>A carregar utilizadores...</p>}
 
           {!usersLoading && users && users.length === 0 && (
-            <p className="text-muted-foreground">Nenhum usuário cadastrado.</p>
+            <p className="text-muted-foreground">Nenhum utilizador registado.</p>
           )}
 
           {!usersLoading && users && users.length > 0 && (
@@ -123,47 +114,46 @@ export default function AdminDashboard() {
                 <thead className="text-xs text-gray-700 uppercase bg-gray-50">
                   <tr>
                     <th scope="col">ID</th>
-                    <th scope="col">Email/Tel</th>
+                    <th scope="col">E-mail / Telefone</th>
                     <th scope="col">Papel</th>
-                    <th scope="col">Status</th>
+                    <th scope="col">Estado</th>
                     <th scope="col">Motorista</th>
                     <th scope="col">Ações</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {users.map((user) => {
-                    const driver = user.driver
-                    const driverInfo = driver
-                      ? `${driver.full_name} (ID: ${driver.id})`
+                  {users.map((row) => {
+                    const driverInfo = row.driver_full_name
+                      ? `${row.driver_full_name} (ID: ${row.driver_id})`
                       : "—"
                     return (
-                      <tr key={user.id} className="border-b last:border-none">
-                        <td className="font-medium">{user.id}</td>
-                        <td>{user.email || user.phone}</td>
+                      <tr key={row.id} className="border-b last:border-none">
+                        <td className="font-medium">{row.id}</td>
+                        <td>{row.email || row.phone}</td>
                         <td>
                           <span
                             className={
-                              user.role === "admin"
+                              row.role === "admin"
                                 ? "bg-gray-200 text-gray-800 px-2 py-1 rounded"
-                                : user.role === "driver"
+                                : row.role === "driver"
                                   ? "bg-blue-100 text-blue-800 px-2 py-1 rounded"
                                   : "bg-green-100 text-green-800 px-2 py-1 rounded"
                             }
                           >
-                            {user.role}
+                            {row.role}
                           </span>
                         </td>
                         <td>
                           <span
                             className={
-                              user.status === "active"
+                              row.status === "active"
                                 ? "bg-green-100 text-green-800 px-2 py-1 rounded"
-                                : user.status === "pending"
+                                : row.status === "pending"
                                   ? "bg-yellow-100 text-yellow-800 px-2 py-1 rounded"
                                   : "bg-red-100 text-red-800 px-2 py-1 rounded"
                             }
                           >
-                            {user.status}
+                            {row.status}
                           </span>
                         </td>
                         <td>{driverInfo}</td>
@@ -172,7 +162,7 @@ export default function AdminDashboard() {
                             size="sm"
                             variant="ghost"
                             className="text-sm"
-                            onClick={() => navigate(`/admin/user/${user.id}`)}
+                            onClick={() => navigate(`/admin/user/${row.id}`)}
                           >
                             Ver Detalhes
                           </Button>
