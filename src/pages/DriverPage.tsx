@@ -43,7 +43,7 @@ export default function DriverPage() {
   const { data: activeTrip, isLoading: activeLoading } = useQuery({
     queryKey: ["trips", "active", user?.id],
     queryFn: async () => {
-      const res = await api.get<ActiveTripResponse>("/api/trips/active", {
+      const res = await api.get<ActiveTripResponse>("trips/active", {
         params: { driver_id: user?.id },
       })
       return res.data
@@ -55,7 +55,7 @@ export default function DriverPage() {
   const { data: history = [], isLoading: historyLoading } = useQuery({
     queryKey: ["trips", "history", user?.id],
     queryFn: async () => {
-      const res = await api.get<TripSummary[]>("/api/trips/history", {
+      const res = await api.get<TripSummary[]>("trips/history", {
         params: { driver_id: user?.id },
       })
       return res.data
@@ -66,7 +66,7 @@ export default function DriverPage() {
 // Mutation: start trip
 const { mutate: startTrip, isPending: startPending } = useMutation({
     mutationFn: async ({ vehicle_id, route_id }: StartTripFormValues) => {
-      const res = await api.post("/api/trips/start", {
+      const res = await api.post("trips/start", {
         driver_id: user?.id,
         vehicle_id,
         route_id,
@@ -78,7 +78,7 @@ const { mutate: startTrip, isPending: startPending } = useMutation({
   // Mutation: finish trip
   const { mutate: finishTrip, isPending: finishPending } = useMutation({
     mutationFn: async (trip_id: number) => {
-      const res = await api.post(`/api/trips/${trip_id}/finish`)
+      const res = await api.post(`trips/${trip_id}/finish`)
       return res.data
     },
   })
