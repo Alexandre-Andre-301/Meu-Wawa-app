@@ -14,26 +14,17 @@ export interface FavoriteRoutesResponse {
   total: number
 }
 
-export async function addFavoriteRoute(routeId: number): Promise<{ message: string; routeId: number }> {
-  const { data } = await api.post<{ message: string; routeId: number }>(`favorites/${routeId}`)
+export async function addFavoriteRoute(routeId: number): Promise<{ message: string; route_id: number }> {
+  const { data } = await api.post<{ message: string; route_id: number }>(`favorites/${routeId}`)
   return data
 }
 
-export async function removeFavoriteRoute(routeId: number): Promise<{ message: string; routeId: number }> {
-  const { data } = await api.delete<{ message: string; routeId: number }>(`favorites/${routeId}`)
+export async function removeFavoriteRoute(routeId: number): Promise<{ message: string; route_id: number }> {
+  const { data } = await api.delete<{ message: string; route_id: number }>(`favorites/${routeId}`)
   return data
 }
 
 export async function listFavoriteRoutes(): Promise<FavoriteRoutesResponse> {
   const { data } = await api.get<FavoriteRoutesResponse>(`favorites`)
   return data
-}
-
-export async function isRouteFavorite(routeId: number): Promise<boolean> {
-  try {
-    const { data } = await api.get<{ isFavorite: boolean }>(`favorites/check/${routeId}`)
-    return data.isFavorite
-  } catch {
-    return false
-  }
 }
