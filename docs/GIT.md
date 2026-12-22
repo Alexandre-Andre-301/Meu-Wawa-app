@@ -12,11 +12,11 @@ Não existe GitHub Actions em nenhum dos repositórios. **Tudo corre nesta máqu
 
 ```bash
 npx tsc -b                 # 0 erros desde `7308bae` (eram 53)
-npm run lint               # 8 erros, todos anteriores a 18/12 — ver nota abaixo
+npm run lint               # 6 erros, todos anteriores a 18/12 — ver nota abaixo
 npm run build              # tsc -b + vite build — o único que prova que há bundle
 ```
 
-A decomposição dos 8, medida: 2 são a regra `react-refresh/only-export-components` em `components/ui/badge.tsx` e `button.tsx` — ficheiros do shadcn, que exportam tipos de propósito; 3 são `no-explicit-any` nos `catch` de `App.tsx:18`, `LoginPage.tsx:58` e `RegisterPage.tsx:62`; 2 são os schemas zod (`loginSchema`, `driverRegisterSchema`) declarados e só usados como tipo, porque os formulários validam pelas regras do `register()` e não pelo `zodResolver`; 1 é o `catch (e)` de `App.tsx:19` com `e` nunca usado. **Nenhum bloqueia o build**, e é o build que se apresenta. Ficam como dívida: os de `App.tsx` morrem com T30, o resto com T29.
+A decomposição, medida a 22/12: 2 são a regra `react-refresh/only-export-components` em `components/ui/badge.tsx:46` e `button.tsx:58` — ficheiros do shadcn, que exportam tipos de propósito; 2 são `no-explicit-any` nos `catch` de `App.tsx:18` e `LoginPage.tsx:58`; 1 é o `catch (e)` de `App.tsx:19` com `e` nunca usado; 1 é o `loginSchema` de `LoginPage.tsx:11`, declarado e só usado como tipo, porque o formulário valida pelas regras do `register()` e não pelo `zodResolver`. **Nenhum bloqueia o build**, e é o build que se apresenta. Ficam como dívida: os de `App.tsx` morrem com T30, o resto com T29. Eram 8 antes de 19/12; os dois de `RegisterPage` desapareceram com a reescrita de `b693718`, que passou a validar pelo `zodResolver`.
 
 **API** — atenção: o `.venv` só tem `uvicorn` instalado. **Não há `ruff`, `pytest`, `mypy` nem `alembic`**, pelo que não se pode jurar por portões que não existem. Até à [T14](TAREFAS.md) e [T15](TAREFAS.md), o portão é:
 
