@@ -132,3 +132,40 @@
   height: 100%;
   z-index: 0;
 }
+
+/* O pino do wawa é HTML, não imagem: segue a identidade medida (amarelo, contorno
+   preto de 2px, sombra dura) e não precisa de assets no bundle. */
+.wawa-pin-box {
+  background: transparent;
+  border: none;
+}
+
+.wawa-pin {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--wawa-ink);
+  background: var(--wawa-yellow);
+  color: var(--wawa-ink);
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 3px 3px 0 0 var(--wawa-ink);
+}
+
+.wawa-map .leaflet-marker-icon {
+  transition: transform 1.4s linear;
+}
+
+.wawa-map .leaflet-popup-content-wrapper,
+.wawa-map .leaflet-popup-tip {
+  border-radius: 0;
+  border: 2px solid var(--wawa-ink);
+  box-shadow: 5px 5px 0 0 var(--wawa-ink);
+  color: var(--wawa-ink);
+}
+
+.wawa-map .leaflet-popup-content {
+  margin: 12px 14px;
+  line-height: 1.45;
+}
